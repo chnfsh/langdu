@@ -51,12 +51,14 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);bo
 #bar .wrap{display:flex;align-items:center;gap:12px;min-height:56px}
 #bar h1{font-size:20px;flex:1}
 #bar h1 button{min-height:0;color:#fff}
+#backBtn{color:#fff;font-weight:700;padding:0 10px 0 0;font-size:16px}
+#backBtn[hidden]{display:none}
 .seg{display:flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px}
 .seg button{min-height:38px;padding:0 14px;border-radius:999px;color:#dfe9ee;font-size:15px}
 .seg button[aria-pressed=true]{background:#fff;color:#1f3b4d;font-weight:700}
 </style>
 <header id="bar"><div class="wrap">
-<h1><button id="homeBtn">朗读美文</button></h1>
+<button id="backBtn" hidden aria-label="返回">‹ 返回</button><h1><button id="homeBtn">朗读美文</button></h1>
 <div class="seg" role="group" aria-label="身份"><button id="rChild">孩子</button><button id="rParent">家长</button></div>
 </div></header>
 
@@ -93,6 +95,16 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);bo
 .para h4{font:900 22px var(--serif);color:var(--dai);margin:0}
 .para .row button{min-height:36px;font-size:14px;padding:0 12px;border-radius:999px;background:var(--card)}
 u.mk{text-decoration:none;border-bottom:3px solid var(--zhu)}
+.para textarea{font-family:var(--serif);font-size:17px;line-height:1.8}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.tools button,.tools a{min-height:38px;font-size:14px;padding:0 14px;border-radius:999px;background:var(--card);display:inline-grid;place-items:center;text-decoration:none;color:var(--ink)}
+.log{display:grid;gap:10px;margin:12px 0 24px}
+.log>div{background:var(--card);border-radius:14px;padding:12px 14px}
+.log .df{font-family:var(--serif);font-size:17px;line-height:1.9;margin-top:6px}
+.df del{color:var(--zhu);text-decoration:line-through 2px;background:light-dark(#fde5df,#3a1f19)}
+.df ins{color:light-dark(#11734b,#6fd3a2);text-decoration:none;border-bottom:2px solid currentColor;background:light-dark(#e2f5ea,#15301f)}
+.method{margin:28px 0 24px;border-top:1px solid var(--line);padding-top:14px;color:var(--mute);font-size:14px}
+.method ol{margin:6px 0 0;padding-inline-start:1.4em}
 </style>
 
 <style>
@@ -138,7 +150,7 @@ audio{width:100%;margin:8px 0}
 <nav id="tabs" aria-label="主导航" hidden>
 <a href="#home" data-t="home"><span><b></b>篇目</span></a>
 <a href="#works" data-t="works"><span><b></b>作品</span></a>
-<a href="#mistakes" data-t="mistakes"><span><b></b>错字本</span></a>
+<a href="#mistakes" data-t="mistakes"><span><b></b>生字</span></a>
 <a href="#settings" data-t="settings"><span><b></b>设置</span></a>
 </nav>
 
@@ -195,7 +207,7 @@ const DIMS=['准确','流利','感情','节奏'];
 const STEPS=['修改错别字','断句及校正标点','正确划分段落','熟练诵读并录音','听写好词好句'];
 const STATUS={submitted:['待批改','wait'],reviewed:['已批改','done'],final:['定稿','final']};
 let A=[],AM={};
-const S={works:{},prog:{},conq:[],arts:[],name:'孩子'};
+const S={works:{},prog:{},conq:[],arts:[],name:'孩子',edits:{}};
 let dirty=false,ready=false;
 const ui={ver:{}};
 const blobURL={};
@@ -223,8 +235,24 @@ function save(){clearTimeout(saveT);saveT=setTimeout(()=>kvPut('state',JSON.pars
 function commit(){save();render()}
 
 /* ---------- articles ---------- */
-function rebuild(){AM={};[...A,...S.arts].forEach(a=>AM[a.id]=a)}
-const allArts=()=>[...A,...S.arts];
+function rebuild(){AM={};[...A,...S.arts].forEach(a0=>{const e=S.edits?.[a0.id];let a=a0;
+  if(e&&Object.keys(e.paras||{}).length){a={...a0,paras:a0.paras.map((p,i)=>e.paras[i]!=null?{...p,t:e.paras[i]}:p)};a.chars=countChars(a.paras)}AM[a.id]=a})}
+const allArts=()=>[...A,...S.arts].map(a=>AM[a.id]);
+function logOf(aid){const b=[...A,...S.arts].find(a=>a.id===aid);return [...(b?.log||[]).map(x=>({...x,base:1})),...(S.edits?.[aid]?.log||[])]}
+function diff(a,b){a=chars(a);b=chars(b);const n=a.length,m=b.length;let s=0;while(s<n&&s<m&&a[s]===b[s])s++;let e=0;while(e<n-s&&e<m-s&&a[n-1-e]===b[m-1-e])e++;
+  const X=a.slice(s,n-e),Y=b.slice(s,m-e),N=X.length,M=Y.length,L=Array.from({length:N+1},()=>new Uint16Array(M+1));
+  for(let i=N-1;i>=0;i--)for(let j=M-1;j>=0;j--)L[i][j]=X[i]===Y[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const o=[];for(let k=0;k<s;k++)o.push(['=',a[k]]);let i=0,j=0;
+  while(i<N&&j<M){if(X[i]===Y[j]){o.push(['=',X[i]]);i++;j++}else if(L[i+1][j]>=L[i][j+1])o.push(['-',X[i++]]);else o.push(['+',Y[j++]])}
+  while(i<N)o.push(['-',X[i++]]);while(j<M)o.push(['+',Y[j++]]);for(let k=n-e;k<n;k++)o.push(['=',a[k]]);return o}
+function idxMap(ops){const m=[];let oi=0,ni=0;for(const [t] of ops){if(t==='=')m[oi++]=ni++;else if(t==='-')m[oi++]=-1;else ni++}return m}
+function diffHTML(ops){const g=[];for(const [t,c] of ops){const l=g.at(-1);if(l&&l[0]===t)l[1]+=c;else g.push([t,c])}
+  return g.map(([t,c],k)=>{if(t==='-')return `<del>${esc(c)}</del>`;if(t==='+')return `<ins>${esc(c)}</ins>`;const a=chars(c);
+    if(a.length<=30)return esc(c);const head=k>0?a.slice(0,14).join(''):'',tail=k<g.length-1?a.slice(-14).join(''):'';return esc(head)+'…'+esc(tail)}).join('')}
+function saveProof(aid,changes,note){const e=S.edits[aid]??={paras:{},log:[]};const at=today(),by=role==='child'?S.name:'家长';
+  for(const c of changes){e.paras[c.p]=c.after;e.log.push({at,by,p:c.p,before:c.before,after:c.after,note});const map=idxMap(diff(c.before,c.after));
+    for(const w of Object.values(S.works))if(w.aid===aid)for(const r of Object.values(w.reviews||{}))r.marks=(r.marks||[]).filter(m=>{if(m.p!==c.p)return true;const ni=map[m.i];if(ni==null||ni<0)return false;m.i=ni;return true})}
+  rebuild();commit()}
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
 /* ---------- helpers ---------- */
@@ -250,11 +278,12 @@ function vHome(){
   return hero+`<div class="wrap"><div class="stats">
 <div><b>${allArts().length}</b><span>篇目</span></div><div><b>${ws.length}</b><span>作品</span></div>
 <div><b class="${wait?'hot':''}">${wait}</b><span>${role==='parent'?'待批改':'待家长批'}</span></div><div><b class="${open?'hot':''}">${open}</b><span>未攻克</span></div></div>
-<h3 class="sec">篇目</h3><div class="list">${allArts().map(a=>{const p=prog(a.id),n=ws.filter(w=>w.aid===a.id).length;
+<h3 class="sec">篇目</h3><div class="list">${allArts().map(a=>{const n=ws.filter(w=>w.aid===a.id).length;
 return `<a class="card" href="#a-${esc(a.id)}"><h3>${esc(a.title)}</h3>
 <div class="meta">${a.author?esc(a.author)+' · ':''}${a.chars} 字 · 约 ${mins(a)} 分钟${n?' · '+n+' 件作品':''}</div>
-<div class="dots">${p.s.map(x=>`<i class="${x?'on':''}"></i>`).join('')}<span>精读 ${p.s.filter(Boolean).length}/5</span></div></a>`}).join('')}</div>
-${role==='parent'?'<div class="acts"><a class="btn ghost" href="#add" style="display:inline-grid;place-items:center;min-height:44px;text-decoration:none">＋ 添加篇目</a></div>':''}</div>`;
+</a>`}).join('')}</div>
+${role==='parent'?'<div class="acts"><a class="btn ghost" href="#add" style="display:inline-grid;place-items:center;min-height:44px;text-decoration:none">＋ 添加篇目</a></div>':''}
+<div class="method"><b>精读五步</b><ol>${STEPS.map(x=>`<li>${x}</li>`).join('')}</ol></div></div>`;
 }
 
 function marksForArticle(aid){const m={};for(const w of works())if(w.aid===aid){for(const k of latestRev(w)?.marks||[])m[k.p+':'+k.i]=k}return m}
@@ -262,10 +291,10 @@ function marksForArticle(aid){const m={};for(const w of works())if(w.aid===aid){
 function vArticle(aid){
   const a=AM[aid];if(!a)return '<div class="wrap"><p>找不到这篇文章。</p></div>';
   const p=prog(aid),mk=marksForArticle(aid),ws=works().filter(w=>w.aid===aid),whole=ws.filter(w=>w.seg<0);
-  return `<div class="wrap"><div class="art-h"><h2>${esc(a.title)}</h2><p class="small">${a.author?esc(a.author)+' · ':''}${a.chars} 字 · 约 ${mins(a)} 分钟</p></div>
-<h3 class="sec">精读五步</h3><div class="steps">${STEPS.map((s,i)=>`<button class="step ${p.s[i]?'on':''}" data-step="${i}" aria-pressed="${!!p.s[i]}"><b>${i+1}</b><span>${s}</span></button>`).join('')}</div>
-<div class="small">好词好句</div><div class="words">${p.words.map((w,i)=>`<span>${esc(w)}<button data-delword="${i}" aria-label="删除">×</button></span>`).join('')||'<span class="small" style="background:none;padding:0">还没有收录</span>'}</div>
-<form class="row" id="wordForm"><input id="wordIn" placeholder="收录一个好词或好句" autocomplete="off"><button class="btn ghost">收录</button></form>
+  if(ui.proof===aid)return vProof(a);
+  const nlog=logOf(aid).length;
+  return `<div class="wrap"><div class="art-h"><h2>${esc(a.title)}</h2><p class="small">${a.author?esc(a.author)+' · ':''}${a.chars} 字 · 约 ${mins(a)} 分钟</p>
+<div class="tools">${role==='parent'?`<button id="proofBtn">校对原文</button>`:''}<a href="#log-${esc(aid)}">审订记录 · ${nlog}</a></div></div>
 <h3 class="sec">整篇朗读</h3>
 <div class="acts"><button class="btn zhu" data-rec="${esc(aid)}|-1">开始整篇朗读</button><button class="btn ghost" data-imp="${esc(aid)}|-1">导入录音文件</button></div>
 ${whole.length?`<div class="list">${whole.map(workCard).join('')}</div>`:''}
@@ -274,8 +303,21 @@ ${a.paras.map((pp,i)=>{if(pp.h)return `<div class="para"><h4>${esc(pp.t)}</h4></
  const segs=ws.filter(w=>w.seg===i);
  const txt=chars(pp.t).map((c,j)=>mk[i+':'+j]?`<u class="mk">${esc(c)}</u>`:esc(c)).join('');
  return `<div class="para"><p><span class="pn">${paraNo(a,i)}</span>${txt}</p><div class="row"><button data-rec="${esc(aid)}|${i}">录这一段</button>${segs.map(w=>`<a class="small" href="#w-${w.id}">本段作品 · ${w.versions.length} 版</a>`).join('')}</div></div>`}).join('')}
+<h3 class="sec">好词好句</h3><div class="words">${p.words.map((w,i)=>`<span>${esc(w)}<button data-delword="${i}" aria-label="删除">×</button></span>`).join('')||'<span class="small" style="background:none;padding:0">还没有收录</span>'}</div>
+<form class="row" id="wordForm"><input id="wordIn" placeholder="收录一个好词或好句" autocomplete="off"><button class="btn ghost">收录</button></form>
 ${a.custom&&role==='parent'?`<div class="acts"><button class="btn ghost" data-delart="${esc(aid)}">删除这篇</button></div>`:''}
 </div>`;
+}
+function vProof(a){
+  return `<div class="wrap"><div class="art-h"><h2>校对：${esc(a.title)}</h2><p class="small">直接在段落里修改，只改动过的段落会保存，每处修改都会记进审订记录。已有的标错会跟着文字自动对齐。</p></div>
+<form id="proofForm">${a.paras.map((pp,i)=>pp.h?`<div class="para"><h4>${esc(pp.t)}</h4></div>`:`<div class="para"><span class="pn">${paraNo(a,i)}</span><textarea id="pe-${i}" data-p="${i}" rows="${Math.min(14,Math.max(3,Math.ceil(chars(pp.t).length/18)))}">${esc(pp.t)}</textarea></div>`).join('')}
+<div class="panel"><label class="small" for="proofNote">修改说明（可不填）</label><input id="proofNote" placeholder="例如：“道路”改为“路”"><div class="acts"><button class="btn zhu">保存校对</button><button type="button" class="btn ghost" id="proofCancel">取消</button></div></div></form></div>`;
+}
+function vLog(aid){
+  const a=AM[aid];if(!a)return '<div class="wrap"><p>找不到这篇文章。</p></div>';
+  const L=logOf(aid).map((x,k)=>({...x,k})).reverse();
+  return `<div class="wrap"><div class="art-h"><p class="small"><a href="#a-${esc(aid)}">${esc(a.title)}</a></p><h2>审订记录</h2><p class="small">共 ${L.length} 处修改，最新的在最上面。<del style="color:var(--zhu)">删去的字</del>、<ins style="text-decoration:none;border-bottom:2px solid">新加的字</ins>。</p></div>
+<div class="log">${L.map(x=>`<div><div class="small">${esc(x.at)} · ${esc(x.by||'')} · 第 ${paraNo(a,x.p)} 段${x.note?' · '+esc(x.note):''}</div><div class="df">${diffHTML(diff(x.before,x.after))}</div></div>`).join('')||'<p class="small">这篇还没有修改过。</p>'}</div></div>`;
 }
 
 function workCard(w){
@@ -332,7 +374,7 @@ function vMistakes(){
 <div><span class="badge" style="background:${KINDS[x.k]?.[1]};color:#fff">${KINDS[x.k]?.[0]}</span> <b>${x.n} 次</b></div>
 ${x.ctx.slice(0,3).map(c=>`<div class="ctx">…${esc(c.pre)}<em>${esc(x.ch)}</em>${esc(c.post)}… <a class="small" href="#w-${c.w}">${esc(c.title)} · 第${esc(c.v)}版</a>${c.note?`<div class="small">批注：${esc(c.note)}</div>`:''}</div>`).join('')}
 ${role==='parent'?`<button class="tog" data-conq="${esc(x.key)}">${S.conq.includes(x.key)?'重新打开':'标为已攻克'}</button>`:''}</div></div>`;
-  return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">错字本</h2>
+  return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">生字本</h2>
 <p class="small">所有批改中标出的错误自动汇总，按出现次数排列。下次朗读前先看一遍。</p>
 <h3 class="sec">未攻克 · ${open.length}</h3><div class="mis">${open.map(item).join('')||'<p class="small">暂时没有。家长批改时在原文上点字标错，就会出现在这里。</p>'}</div>
 ${done.length?`<h3 class="sec">已攻克 · ${done.length}</h3><div class="mis">${done.map(item).join('')}</div>`:''}</div>`;
@@ -363,8 +405,9 @@ function render(){
   if(!ready)return;
   const ae=document.activeElement;if(ae&&app.contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)){dirty=true;return}
   dirty=false;const r=route();
-  app.innerHTML=r==='works'?vWorks():r==='mistakes'?vMistakes():r==='settings'?vSettings():r==='add'?vAdd():r.startsWith('a-')?vArticle(r.slice(2)):r.startsWith('w-')?vWork(r.slice(2)):vHome();
-  const tab=r.startsWith('w-')?'works':r.startsWith('a-')||r==='add'?'home':r;
+  app.innerHTML=r.startsWith('log-')?vLog(r.slice(4)):r==='works'?vWorks():r==='mistakes'?vMistakes():r==='settings'?vSettings():r==='add'?vAdd():r.startsWith('a-')?vArticle(r.slice(2)):r.startsWith('w-')?vWork(r.slice(2)):vHome();
+  const tab=r.startsWith('w-')?'works':r.startsWith('a-')||r.startsWith('log-')||r==='add'?'home':r;
+  $('#backBtn').hidden=!(r.startsWith('a-')||r.startsWith('w-')||r.startsWith('log-')||r==='add');
   document.querySelectorAll('#tabs a').forEach(x=>x.dataset.t===tab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   $('#rChild').setAttribute('aria-pressed',role==='child');$('#rParent').setAttribute('aria-pressed',role==='parent');
   hydrate();
@@ -373,7 +416,10 @@ function render(){
 async function hydrate(){for(const au of app.querySelectorAll('audio[data-local]')){const k=au.dataset.local;try{if(!blobURL[k]){const b=await blobGet(k);if(!b)throw 0;blobURL[k]=URL.createObjectURL(b)}au.src=blobURL[k]}catch(e){au.replaceWith(Object.assign(document.createElement('p'),{className:'small',textContent:'找不到这段录音（可能在另一台设备上）。'}))}}}
 async function showUsage(){try{const e=await navigator.storage?.estimate?.();if(e&&$('#usage'))$('#usage').textContent+=` 目前已用 ${mb(e.usage||0)}。`}catch(e){}}
 let lastRoute=route();
-addEventListener('hashchange',()=>{dirty=false;document.activeElement?.blur?.();render();if(route()!==lastRoute)scrollTo(0,0);lastRoute=route()});
+let depth=0,backing=false;
+function parentRoute(r){if(r.startsWith('w-')){const w=getWork(r.slice(2));return w?'a-'+w.aid:'works'}if(r.startsWith('log-'))return 'a-'+r.slice(4);return 'home'}
+$('#backBtn').addEventListener('click',()=>{if(ui.proof){ui.proof=null;render();return}if(depth>0){backing=true;history.back()}else location.hash=parentRoute(route())});
+addEventListener('hashchange',()=>{if(backing){backing=false;depth=Math.max(0,depth-1)}else depth++;ui.proof=null;dirty=false;document.activeElement?.blur?.();render();if(route()!==lastRoute)scrollTo(0,0);lastRoute=route()});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
 
 /* ---------- sheet ---------- */
@@ -391,7 +437,7 @@ let markCtx=null;
 function openMark(id,p,i){
   const w=getWork(id),a=AM[w.aid],t=chars(a.paras[p].t),n=ui.ver[id]||w.versions.at(-1).n;
   const ex=((w.reviews||{})[n]?.marks||[]).find(k=>k.p==p&&k.i==i);
-  markCtx={id,p,i,k:ex?.k||'wrong'};
+  markCtx={id,p,i,k:ex?.k||'wrong',ch:t[i]};
   const ctx=`<p class="small">…${esc(t.slice(Math.max(0,i-8),i).join(''))}<b>${esc(t[i])}</b>${esc(t.slice(i+1,i+9).join(''))}…</p>`;
   if(role!=='parent'){if(!ex)return;sheet(`<h3>家长批注</h3><div class="big">${esc(t[i])}</div><p><span class="badge" style="background:${KINDS[ex.k][1]};color:#fff">${KINDS[ex.k][0]}</span> ${esc(ex.note||'')}</p>${ctx}<button class="btn" data-close>知道了</button>`);return}
   sheet(`<h3>标错</h3><div class="big">${esc(t[i])}</div>${ctx}
@@ -402,8 +448,8 @@ function openMark(id,p,i){
 $('#sheet').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.kind){markCtx.k=b.dataset.kind;$('#sheet').querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
-  if(b.id==='markSave'||b.id==='markDel'){const {id,p,i,k}=markCtx,note=$('#markNote').value.trim(),del=b.id==='markDel';
-    closeSheet();editRev(id,r=>{r.marks=r.marks.filter(m=>!(m.p==p&&m.i==i));if(!del)r.marks.push({p,i,k,note})});toast(del?'已删除':'已标记')}
+  if(b.id==='markSave'||b.id==='markDel'){const {id,p,i,k,ch}=markCtx,note=$('#markNote').value.trim(),del=b.id==='markDel';
+    closeSheet();editRev(id,r=>{r.marks=r.marks.filter(m=>!(m.p==p&&m.i==i));if(!del)r.marks.push({p,i,k,note,ch})});toast(del?'已删除':'已标记')}
   if(b.id==='timeSave'){const t=+b.dataset.t,note=$('#timeNote').value.trim(),w=b.dataset.w;closeSheet();editRev(w,r=>{r.times.push({t,note});r.times.sort((x,y)=>x.t-y.t)});toast('已打点')}
 });
 
@@ -549,12 +595,18 @@ app.addEventListener('click',e=>{
   else if(b.dataset.conq){const k=b.dataset.conq;S.conq=S.conq.includes(k)?S.conq.filter(x=>x!==k):[...S.conq,k];commit()}
   else if(b.dataset.delwork){const w=getWork(b.dataset.delwork);confirmSheet('删除这件作品？','会删除它的全部 '+w.versions.length+' 个版本和批改，删除后不能恢复。','删除',async()=>{for(const v of w.versions)if(v.local)try{await blobDel(v.local)}catch(e){}delete S.works[w.id];location.hash='works';commit()})}
   else if(b.dataset.delart){const id=b.dataset.delart;confirmSheet('删除这篇？','篇目和它的作品都会删除，不能恢复。','删除',async()=>{for(const w of Object.values(S.works))if(w.aid===id){for(const v of w.versions)if(v.local)try{await blobDel(v.local)}catch(e){}delete S.works[w.id]}S.arts=S.arts.filter(a=>a.id!==id);rebuild();location.hash='home';commit()})}
+  else if(b.id==='proofBtn'){ui.proof=r.slice(2);render();scrollTo(0,0)}
+  else if(b.id==='proofCancel'){ui.proof=null;render()}
   else if(b.id==='exportBtn')exportAll().catch(()=>toast('导出失败'));
   else if(b.id==='importBtn')$('#bkfile').click();
   else if(b.tagName==='I'&&wid){openMark(wid,+b.closest('p').dataset.p,+b.dataset.i)}
 });
 app.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
   if(id==='wordForm'){const v=$('#wordIn').value.trim();if(!v)return;const aid=route().slice(2),p=structuredClone(prog(aid));p.words.push(v);S.prog[aid]=p;$('#wordIn').value='';$('#wordIn').blur();commit()}
+  else if(id==='proofForm'){const aid=ui.proof,a=AM[aid],ch=[];
+    e.target.querySelectorAll('textarea[data-p]').forEach(t=>{const p=+t.dataset.p,v=t.value.replace(/\s*\n\s*/g,'').trim();if(v&&v!==a.paras[p].t)ch.push({p,before:a.paras[p].t,after:v})});
+    const note=$('#proofNote').value.trim();document.activeElement?.blur();ui.proof=null;
+    if(!ch.length){render();toast('没有改动');return}saveProof(aid,ch,note);toast('已保存 '+ch.length+' 处修改');location.hash='log-'+aid}
   else if(id==='nameForm'){S.name=$('#nameIn').value.trim()||'孩子';$('#nameIn').blur();commit();toast('已保存')}
   else if(id==='addForm'){const lines=$('#adX').value.split(/\n+/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return;
     const paras=lines.map(t=>/^[一二三四五六七八九十]+$/.test(t)?{h:1,t}:{t});const a={id:'u'+Date.now().toString(36),title:$('#adT').value.trim(),author:$('#adA').value.trim(),paras,chars:countChars(paras),custom:1};
