@@ -249,7 +249,7 @@ const blobGet=k=>tx('b','readonly',s=>s.get(k));
 const blobPut=(k,v)=>tx('b','readwrite',s=>s.put(v,k));
 const blobDel=k=>tx('b','readwrite',s=>s.delete(k));
 let saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>kvPut('state',JSON.parse(JSON.stringify(S))).catch(()=>toast('保存失败：手机存储空间可能不足')),150)}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>kvPut('state',JSON.parse(JSON.stringify(S))).catch(()=>toast('保存失败：手机存储空间可能不足')),150);syncSoon()}
 function commit(){save();render()}
 
 /* ---------- articles ---------- */
@@ -361,7 +361,7 @@ function vWork(id){
   return `<div class="wrap"><div class="work-h"><p class="small"><a href="#a-${esc(a.id)}">${esc(a.title)}</a></p><h2>${segName(w,a)}朗读 <span class="badge ${st[1]}">${st[0]}</span></h2>
 <p class="small">朗读：${esc(w.by)} · ${v.dur?mmss(v.dur)+' · ':''}${v.size?mb(v.size):''}${v.gain!=null?' · 音量已调整 '+(v.gain>0?'+':'')+v.gain.toFixed(0)+' dB':''}</p></div>
 <div class="vers" role="group" aria-label="版本">${w.versions.map(x=>{const rr=(w.reviews||{})[x.n];return `<button data-ver="${x.n}" aria-pressed="${x.n==v.n}"><b>第 ${x.n} 版</b>${esc(x.at)} · 标错 ${(rr?.marks||[]).length} · ${avg(rr)} 分</button>`}).join('')}</div>
-<audio id="au" controls preload="metadata" data-local="${esc(v.local)}"></audio>
+<audio id="au" controls preload="metadata" data-local="${esc(v.local)}"${v.remote?' data-remote="1"':''}></audio>
 <div class="panel"><h3>时间点批注</h3>
 ${P?'<button class="btn ghost" id="tmark">在当前播放位置打点</button>':''}
 <div class="times">${(r.times||[]).map((t,i)=>`<div><button class="t" data-seek="${t.t}">${mmss(t.t)}</button><span>${esc(t.note)}</span>${P?`<button class="x" data-deltime="${i}" aria-label="删除">×</button>`:''}</div>`).join('')||'<span class="small">还没有打点。'+(P?'边听边在读错的地方点一下。':'')+'</span>'}</div></div>
@@ -409,7 +409,13 @@ function vSettings(){
   return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">设置</h2>
 <div class="panel"><h3>孩子的昵称</h3><form class="row" id="nameForm"><input id="nameIn" value="${esc(S.name)}" maxlength="20"><button class="btn ghost">保存</button></form>
 <p class="small">只显示昵称，不用真名。</p></div>
-<div class="panel"><h3>备份</h3><p class="small" id="usage">这一版的录音和批改都只存在这台设备的浏览器里。建议每周导出一次备份，存到电脑或网盘。</p>
+<div class="panel"><h3>云端同步</h3>
+<p class="small">接上云端后，录音和批改会自动同步，家长和孩子可以各用各的手机。</p>
+<form class="form" id="cloudForm"><label for="cUrl">云端地址（Cloudflare Worker 网址）</label><input id="cUrl" type="url" placeholder="https://langdu-api.xxxx.workers.dev" value="${esc(C.url)}" autocomplete="off">
+<label for="cCode">家庭口令</label><input id="cCode" type="password" value="${esc(C.code)}" autocomplete="off">
+<div class="acts" style="margin:4px 0 0"><button class="btn zhu">${cloudOn()?'保存并重新连接':'连接'}</button>${cloudOn()?'<button type="button" class="btn ghost" id="syncBtn">立即同步</button><button type="button" class="btn ghost" id="cOff">断开</button>':''}</div></form>
+<p class="small" id="cStat">${cloudOn()?esc(syncMsg||'已连接'):'还没有连接。'}</p></div>
+<div class="panel"><h3>备份</h3><p class="small" id="usage">${cloudOn()?'已接上云端，备份是额外的保险。':'没接云端时，录音和批改只存在这台设备的浏览器里，建议每周导出一次备份。'}</p>
 <div class="acts"><button class="btn" id="exportBtn">导出备份</button><button class="btn ghost" id="importBtn">导入备份</button></div>
 <p class="small">在微信里打开时无法下载文件，请用 Safari 或 Chrome。</p></div>
 <div class="panel"><h3>添加到主屏幕</h3><p class="small">iPhone：在 Safari 里点「分享」→「添加到主屏幕」。安卓：在 Chrome 菜单里点「添加到主屏幕」。从主屏幕打开像 App 一样全屏，浏览器也更不容易清掉本地数据。</p></div>
@@ -438,7 +444,7 @@ function render(){
   hydrate();
   if(r==='settings')showUsage();
 }
-async function hydrate(){for(const au of app.querySelectorAll('audio[data-local]')){const k=au.dataset.local;try{if(!blobURL[k]){const b=await blobGet(k);if(!b)throw 0;blobURL[k]=URL.createObjectURL(b)}au.src=blobURL[k]}catch(e){au.replaceWith(Object.assign(document.createElement('p'),{className:'small',textContent:'找不到这段录音（可能在另一台设备上）。'}))}}}
+async function hydrate(){for(const au of app.querySelectorAll('audio[data-local]')){const k=au.dataset.local;try{if(!blobURL[k]){const b=await blobGet(k).catch(()=>null);if(b)blobURL[k]=URL.createObjectURL(b);else if(au.dataset.remote&&cloudOn())blobURL[k]=audioURL(k);else throw 0}au.src=blobURL[k]}catch(e){au.replaceWith(Object.assign(document.createElement('p'),{className:'small',textContent:cloudOn()?'这段录音还没上传到云端（在录音的那台设备上打开一次就会上传）。':'找不到这段录音（可能在另一台设备上）。'}))}}}
 async function showUsage(){try{const e=await navigator.storage?.estimate?.();if(e&&$('#usage'))$('#usage').textContent+=` 目前已用 ${mb(e.usage||0)}。`}catch(e){}}
 let lastRoute=route();
 let depth=0,backing=false;
@@ -636,6 +642,58 @@ function saveWord(){
 }
 $('#sheet').addEventListener('click',e=>{if(e.target.closest('#wSave'))saveWord()});
 
+/* ---------- cloud sync ---------- */
+let C={url:'',code:'',cursor:0,shadow:{},last:0};
+const cloudOn=()=>!!(C.url&&C.code);
+const base=()=>C.url.replace(/\/+$/,'');
+const audioURL=k=>base()+'/api/audio/'+encodeURIComponent(k)+'?code='+encodeURIComponent(C.code);
+async function api(method,path,body,ct,cfg=C){
+  const r=await fetch(cfg.url.replace(/\/+$/,'')+path,{method,headers:{'x-family-code':cfg.code,...(body!=null?{'content-type':ct||'application/json'}:{})},body});
+  if(!r.ok){const e=new Error(r.status===401?'家庭口令不对':'服务器返回 '+r.status);e.status=r.status;throw e}
+  return (r.headers.get('content-type')||'').includes('json')?r.json():r;
+}
+function docsOf(){const d={};
+  for(const [k,v] of Object.entries(S.works))d['works/'+k]=v;for(const [k,v] of Object.entries(S.prog))d['prog/'+k]=v;
+  for(const [k,v] of Object.entries(S.edits||{}))d['edits/'+k]=v;for(const w of S.words)d['words/'+w.id]=w;for(const a of S.arts)d['arts/'+a.id]=a;
+  d['meta/conq']={keys:S.conq};d['meta/pyfix']=S.pyfix||{};d['meta/name']={name:S.name};
+  const o={};for(const k in d)o[k]=JSON.stringify(d[k]);return o}
+function applyDoc(col,id,v){
+  const arr=(list,o)=>{const i=list.findIndex(x=>x.id===id);if(o==null){if(i>=0)list.splice(i,1)}else if(i>=0)list[i]=o;else list.push(o)};
+  if(col==='works'){if(v==null)delete S.works[id];else S.works[id]=v}
+  else if(col==='prog'){if(v==null)delete S.prog[id];else S.prog[id]=v}
+  else if(col==='edits'){if(v==null)delete S.edits[id];else S.edits[id]=v}
+  else if(col==='words')arr(S.words,v);else if(col==='arts')arr(S.arts,v);
+  else if(col==='meta'&&v){if(id==='conq')S.conq=v.keys||[];else if(id==='pyfix')S.pyfix=v;else if(id==='name')S.name=v.name||S.name}
+}
+let syncing=false,syncAgain=false,syncT=0,syncMsg='';
+function syncSoon(){if(cloudOn()){clearTimeout(syncT);syncT=setTimeout(sync,1500)}}
+function setSync(m){syncMsg=m;const e=$('#cStat');if(e)e.textContent=m}
+async function sync(){
+  if(!cloudOn())return;if(syncing){syncAgain=true;return}syncing=true;setSync('正在同步…');
+  try{
+    let up=0;
+    for(const w of Object.values(S.works))for(const v of w.versions)if(v.local&&!v.remote){const b=await blobGet(v.local).catch(()=>null);if(!b)continue;
+      setSync('正在上传录音…');await api('PUT','/api/audio/'+encodeURIComponent(v.local),b,b.type||'audio/mpeg');v.remote=1;up++}
+    if(up)kvPut('state',JSON.parse(JSON.stringify(S))).catch(()=>{});
+    const cur=docsOf();
+    for(const k of new Set([...Object.keys(cur),...Object.keys(C.shadow)])){if(cur[k]===C.shadow[k])continue;const [col,id]=k.split('/');
+      if(cur[k]==null){await api('DELETE','/api/doc/'+col+'/'+encodeURIComponent(id));delete C.shadow[k]}
+      else{await api('PUT','/api/doc/'+col+'/'+encodeURIComponent(id),cur[k]);C.shadow[k]=cur[k]}}
+    const r=await api('GET','/api/sync?since='+C.cursor);let n=0;const now=docsOf();
+    for(const d of r.docs){const k=d.col+'/'+d.id;C.cursor=Math.max(C.cursor,d.updated);const loc=now[k];
+      if(loc!==undefined&&loc!==C.shadow[k])continue;
+      if(d.deleted){if(loc!==undefined){applyDoc(d.col,d.id,null);n++}delete C.shadow[k]}
+      else{if(d.data!==loc){applyDoc(d.col,d.id,JSON.parse(d.data));n++}C.shadow[k]=d.data}}
+    C.last=Date.now();await kvPut('cloud',C);
+    if(n){rebuild();kvPut('state',JSON.parse(JSON.stringify(S))).catch(()=>{});render()}
+    const t=new Date();setSync('已同步 · '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+(up?' · 上传了 '+up+' 段录音':'')+(n?' · 收到 '+n+' 项更新':''));
+  }catch(e){setSync(e.status===401?'家庭口令不对，请在设置里重新填写':navigator.onLine===false?'没有网络，联网后会自动同步':'同步没成功，稍后会再试（'+e.message+'）')}
+  finally{syncing=false;if(syncAgain){syncAgain=false;setTimeout(sync,300)}}
+}
+setInterval(()=>{if(document.visibilityState==='visible')sync()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+addEventListener('online',()=>sync());
+
 /* ---------- backup ---------- */
 const toB64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
 async function exportAll(){
@@ -667,13 +725,15 @@ app.addEventListener('click',e=>{
   else if(b.id==='tmark'){const t=Math.floor($('#au')?.currentTime||0);sheet(`<h3>在 ${mmss(t)} 打点</h3><input id="timeNote" placeholder="这里怎么了？例如：语速太快、漏了一句"><div class="acts"><button class="btn zhu" id="timeSave" data-t="${t}" data-w="${esc(wid)}">保存</button><button class="btn ghost" data-close>取消</button></div>`)}
   else if(b.id==='final'){const w=getWork(wid);w.status=w.status==='final'?'reviewed':'final';w.featured=w.status==='final';commit();toast(w.status==='final'?'已设为定稿':'已取消定稿')}
   else if(b.dataset.conq){const k=b.dataset.conq;S.conq=S.conq.includes(k)?S.conq.filter(x=>x!==k):[...S.conq,k];commit()}
-  else if(b.dataset.delwork){const w=getWork(b.dataset.delwork);confirmSheet('删除这件作品？','会删除它的全部 '+w.versions.length+' 个版本和批改，删除后不能恢复。','删除',async()=>{for(const v of w.versions)if(v.local)try{await blobDel(v.local)}catch(e){}delete S.works[w.id];location.hash='works';commit()})}
+  else if(b.dataset.delwork){const w=getWork(b.dataset.delwork);confirmSheet('删除这件作品？','会删除它的全部 '+w.versions.length+' 个版本和批改'+(cloudOn()?'（包括云端）':'')+'，删除后不能恢复。','删除',async()=>{for(const v of w.versions)if(v.local){try{await blobDel(v.local)}catch(e){}if(v.remote&&cloudOn())api('DELETE','/api/audio/'+encodeURIComponent(v.local)).catch(()=>{})}delete S.works[w.id];location.hash='works';commit()})}
   else if(b.dataset.delart){const id=b.dataset.delart;confirmSheet('删除这篇？','篇目和它的作品都会删除，不能恢复。','删除',async()=>{for(const w of Object.values(S.works))if(w.aid===id){for(const v of w.versions)if(v.local)try{await blobDel(v.local)}catch(e){}delete S.works[w.id]}S.arts=S.arts.filter(a=>a.id!==id);rebuild();location.hash='home';commit()})}
   else if(b.id==='proofBtn'){ui.proof=r.slice(2);render();scrollTo(0,0)}
   else if(b.id==='proofCancel'){ui.proof=null;render()}
   else if(b.dataset.wedit){const w=S.words.find(x=>x.id===b.dataset.wedit);if(w)openWord({w:w.w,edit:1})}
   else if(b.dataset.wdone){const w=S.words.find(x=>x.id===b.dataset.wdone);if(w){w.done=!w.done;commit()}}
   else if(b.dataset.wdel){const w=S.words.find(x=>x.id===b.dataset.wdel);if(w)confirmSheet('删除「'+w.w+'」？','会从生字本里删除这个词。','删除',()=>{S.words=S.words.filter(x=>x!==w);commit()})}
+  else if(b.id==='syncBtn')sync();
+  else if(b.id==='cOff')confirmSheet('断开云端？','这台设备不再同步。已经在云端的数据不会删除，以后可以重新连接。','断开',async()=>{C={url:'',code:'',cursor:0,shadow:{},last:0};await kvPut('cloud',C);render();toast('已断开')});
   else if(b.id==='exportBtn')exportAll().catch(()=>toast('导出失败'));
   else if(b.id==='importBtn')$('#bkfile').click();
   else if(b.tagName==='I'&&wid){openMark(wid,+b.closest('p').dataset.p,+b.dataset.i)}
@@ -684,6 +744,11 @@ app.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
     e.target.querySelectorAll('textarea[data-p]').forEach(t=>{const p=+t.dataset.p,v=t.value.replace(/\s*\n\s*/g,'').trim();if(v&&v!==a.paras[p].t)ch.push({p,before:a.paras[p].t,after:v})});
     const note=$('#proofNote').value.trim();document.activeElement?.blur();ui.proof=null;
     if(!ch.length){render();toast('没有改动');return}saveProof(aid,ch,note);toast('已保存 '+ch.length+' 处修改');location.hash='log-'+aid}
+  else if(id==='cloudForm'){const url=$('#cUrl').value.trim(),code=$('#cCode').value;document.activeElement?.blur();
+    if(!/^https?:\/\//.test(url)||!code){toast('请填写云端地址和家庭口令');return}
+    setSync('正在连接…');
+    try{await api('GET','/api/check',null,null,{url,code})}catch(err){setSync(err.status===401?'家庭口令不对':'连不上这个地址，请检查网址（'+err.message+'）');return}
+    const same=url===C.url;C={url,code,cursor:same?C.cursor:0,shadow:same?C.shadow:{},last:0};await kvPut('cloud',C);render();toast('已连接，开始同步');sync()}
   else if(id==='nameForm'){S.name=$('#nameIn').value.trim()||'孩子';$('#nameIn').blur();commit();toast('已保存')}
   else if(id==='addForm'){const lines=$('#adX').value.split(/\n+/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return;
     const paras=lines.map(t=>/^[一二三四五六七八九十]+$/.test(t)?{h:1,t}:{t});const a={id:'u'+Date.now().toString(36),title:$('#adT').value.trim(),author:$('#adA').value.trim(),paras,chars:countChars(paras),custom:1};
@@ -698,9 +763,10 @@ function start(){rebuild();ready=true;$('#tabs').hidden=false;render()}
 (async()=>{
   try{const st=await kvGet('state');if(st)Object.assign(S,st)}catch(e){toast('这个浏览器无法保存数据，请关闭无痕模式')}
   try{navigator.storage?.persist?.()}catch(e){}
+  try{const c=await kvGet('cloud');if(c)C=c}catch(e){}
   try{const r=await fetch('articles.json',{cache:'no-cache'});if(!r.ok)throw 0;A=await r.json();kvPut('base',A).catch(()=>{})}
   catch(e){try{A=await kvGet('base')||[]}catch(x){A=[]}if(!A.length){app.innerHTML='<div class="wrap"><p>篇目载入失败：请确认 articles.json 和 index.html 在同一个文件夹，然后刷新。</p></div>';return}}
-  start();
+  start();sync();
 })();
 }
 </script>
