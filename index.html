@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<script src="pinyin-pro.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
 <style>
@@ -193,6 +194,23 @@ audio{width:100%;margin:8px 0}
 #toast[hidden]{display:none}
 </style>
 <div id="mask" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<style>
+#addw{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:11;background:var(--zhu);color:#fff;font-weight:700;border-radius:999px;padding:0 20px;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#addw[hidden]{display:none}
+#reader:not([hidden])~#addw{bottom:calc(120px + env(safe-area-inset-bottom))}
+.wl{display:grid;gap:10px;margin:10px 0 24px}
+.wi{background:var(--card);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
+.wi .wd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.wi .wd b{font:900 30px/1.2 var(--serif);color:var(--dai)}
+.wi .wd span{font-size:18px;color:var(--zhu);font-weight:600}
+.wi .new{font-size:12px;background:var(--zhu);color:#fff;border-radius:999px;padding:1px 8px}
+.wi .mean{font-size:15px}
+.wi .row button{min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg);font-size:14px}
+.wi.ok .wd b{color:var(--mute)}
+#sheet label{font-size:14px;color:var(--mute);display:block;margin-top:8px}
+#sheet textarea{margin-top:4px}
+</style>
+<button id="addw" hidden></button>
 <div id="toast" hidden></div>
 <input type="file" id="file" accept="audio/*,.m4a,.mp3,.aac,.wav" hidden>
 <input type="file" id="bkfile" accept=".json,application/json" hidden>
@@ -207,7 +225,7 @@ const DIMS=['准确','流利','感情','节奏'];
 const STEPS=['修改错别字','断句及校正标点','正确划分段落','熟练诵读并录音','听写好词好句'];
 const STATUS={submitted:['待批改','wait'],reviewed:['已批改','done'],final:['定稿','final']};
 let A=[],AM={};
-const S={works:{},prog:{},conq:[],arts:[],name:'孩子',edits:{}};
+const S={works:{},prog:{},conq:[],arts:[],name:'孩子',edits:{},words:[],pyfix:{}};
 let dirty=false,ready=false;
 const ui={ver:{}};
 const blobURL={};
@@ -302,7 +320,7 @@ ${whole.length?`<div class="list">${whole.map(workCard).join('')}</div>`:''}
 ${a.paras.map((pp,i)=>{if(pp.h)return `<div class="para"><h4>${esc(pp.t)}</h4></div>`;
  const segs=ws.filter(w=>w.seg===i);
  const txt=chars(pp.t).map((c,j)=>mk[i+':'+j]?`<u class="mk">${esc(c)}</u>`:esc(c)).join('');
- return `<div class="para"><p><span class="pn">${paraNo(a,i)}</span>${txt}</p><div class="row"><button data-rec="${esc(aid)}|${i}">录这一段</button>${segs.map(w=>`<a class="small" href="#w-${w.id}">本段作品 · ${w.versions.length} 版</a>`).join('')}</div></div>`}).join('')}
+ return `<div class="para"><p data-p="${i}"><span class="pn">${paraNo(a,i)}</span>${txt}</p><div class="row"><button data-rec="${esc(aid)}|${i}">录这一段</button>${segs.map(w=>`<a class="small" href="#w-${w.id}">本段作品 · ${w.versions.length} 版</a>`).join('')}</div></div>`}).join('')}
 <h3 class="sec">好词好句</h3><div class="words">${p.words.map((w,i)=>`<span>${esc(w)}<button data-delword="${i}" aria-label="删除">×</button></span>`).join('')||'<span class="small" style="background:none;padding:0">还没有收录</span>'}</div>
 <form class="row" id="wordForm"><input id="wordIn" placeholder="收录一个好词或好句" autocomplete="off"><button class="btn ghost">收录</button></form>
 ${a.custom&&role==='parent'?`<div class="acts"><button class="btn ghost" data-delart="${esc(aid)}">删除这篇</button></div>`:''}
@@ -374,9 +392,16 @@ function vMistakes(){
 <div><span class="badge" style="background:${KINDS[x.k]?.[1]};color:#fff">${KINDS[x.k]?.[0]}</span> <b>${x.n} 次</b></div>
 ${x.ctx.slice(0,3).map(c=>`<div class="ctx">…${esc(c.pre)}<em>${esc(x.ch)}</em>${esc(c.post)}… <a class="small" href="#w-${c.w}">${esc(c.title)} · 第${esc(c.v)}版</a>${c.note?`<div class="small">批注：${esc(c.note)}</div>`:''}</div>`).join('')}
 ${role==='parent'?`<button class="tog" data-conq="${esc(x.key)}">${S.conq.includes(x.key)?'重新打开':'标为已攻克'}</button>`:''}</div></div>`;
+  const W=[...S.words].sort((a,b)=>(b.ts||0)-(a.ts||0)),wOpen=W.filter(w=>!w.done),wDone=W.filter(w=>w.done),td=today();
+  const wItem=w=>{const s0=w.src?.[0],a=s0&&AM[s0.aid];return `<div class="wi ${w.done?'ok':''}"><div class="wd"><b>${esc(w.w)}</b><span>${esc(w.py||'')}</span>${w.at===td&&!w.done?'<i class="new">今天新加</i>':''}</div>
+<div class="mean">${w.mean?esc(w.mean):'<span class="small">还没写释义</span>'}</div>
+${a?`<div class="small">出自<a href="#a-${esc(s0.aid)}">《${esc(a.title)}》</a>：${esc(s0.ctx)}</div>`:''}
+<div class="row"><button data-wedit="${esc(w.id)}">编辑</button><a class="small" href="https://www.zdic.net/hans/${encodeURIComponent(w.w)}" target="_blank" rel="noopener">查汉典</a><button data-wdone="${esc(w.id)}">${w.done?'重新学习':'已掌握'}</button><button data-wdel="${esc(w.id)}">删除</button></div></div>`};
   return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">生字本</h2>
-<p class="small">所有批改中标出的错误自动汇总，按出现次数排列。下次朗读前先看一遍。</p>
-<h3 class="sec">未攻克 · ${open.length}</h3><div class="mis">${open.map(item).join('')||'<p class="small">暂时没有。家长批改时在原文上点字标错，就会出现在这里。</p>'}</div>
+<p class="small">读文章时遇到不认识的字词，长按选中，点「送入词表」就会加到这里。</p>
+<h3 class="sec">词表 · ${wOpen.length}</h3><div class="wl">${wOpen.map(wItem).join('')||'<p class="small">还没有。打开一篇文章，长按选中一个词试试。</p>'}</div>
+${wDone.length?`<h3 class="sec">已掌握 · ${wDone.length}</h3><div class="wl">${wDone.map(wItem).join('')}</div>`:''}
+<h3 class="sec">朗读中读错的字 · ${open.length}</h3><div class="mis">${open.map(item).join('')||'<p class="small">暂时没有。家长批改时在原文上点字标错，就会出现在这里。</p>'}</div>
 ${done.length?`<h3 class="sec">已攻克 · ${done.length}</h3><div class="mis">${done.map(item).join('')}</div>`:''}</div>`;
 }
 
@@ -389,7 +414,7 @@ function vSettings(){
 <p class="small">在微信里打开时无法下载文件，请用 Safari 或 Chrome。</p></div>
 <div class="panel"><h3>添加到主屏幕</h3><p class="small">iPhone：在 Safari 里点「分享」→「添加到主屏幕」。安卓：在 Chrome 菜单里点「添加到主屏幕」。从主屏幕打开像 App 一样全屏，浏览器也更不容易清掉本地数据。</p></div>
 
-<p class="small">MP3 压缩使用 LAME 编码器（lame.sourceforge.net，LGPL）。</p></div>`;
+<p class="small">MP3 压缩使用 LAME 编码器（lame.sourceforge.net，LGPL）；拼音标注使用 pinyin-pro（MIT 许可），读音为自动标注，请以正版字典为准。</p></div>`;
 }
 
 function vAdd(){
@@ -498,7 +523,7 @@ function openReader(aid,seg,wid){
   const a=AM[aid];R.ctx={aid,seg,wid};R.state='idle';R.res=null;
   $('#rTitle').textContent=a.title+' · '+(seg>=0?'第 '+paraNo(a,seg)+' 段':'整篇');
   const ps=seg>=0?[seg]:a.paras.map((_,i)=>i);
-  $('#rtext').innerHTML=ps.map(i=>a.paras[i].h?`<h4>${esc(a.paras[i].t)}</h4>`:`<p>${esc(a.paras[i].t)}</p>`).join('');
+  $('#rtext').innerHTML=ps.map(i=>a.paras[i].h?`<h4>${esc(a.paras[i].t)}</h4>`:`<p data-p="${i}">${esc(a.paras[i].t)}</p>`).join('');
   $('#rtext').style.fontSize=fs+'px';$('#rtext').scrollTop=0;
   $('#reader').hidden=false;document.body.style.overflow='hidden';drawBar();
 }
@@ -562,6 +587,55 @@ $('#fsDown').addEventListener('click',()=>{fs=Math.max(15,fs-2);ls('ld-fs',fs);$
 let impCtx=null;
 $('#file').addEventListener('change',()=>{const f=$('#file').files[0];$('#file').value='';if(!f||!impCtx)return;const c=impCtx;impCtx=null;openReader(c.aid,c.seg,c.wid);runProcess(f)});
 
+/* ---------- word list ---------- */
+const PYBASE={'雅鲁藏布':'yǎ lǔ zàng bù'};
+function pyOf(text,off,len){try{if(!window.pinyinPro)return '';pinyinPro.customPinyin({...PYBASE,...(S.pyfix||{})});return pinyinPro.pinyin(text,{type:'array'}).slice(off,off+len).join(' ')}catch(e){return ''}}
+const elOf=n=>n&&(n.nodeType===1?n:n.parentElement);
+let selT=0,selPend=null;
+document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(checkSel,180)});
+function checkSel(){
+  const s=getSelection(),btn=$('#addw');selPend=null;btn.hidden=true;
+  if(!s||s.isCollapsed||!s.rangeCount)return;
+  const r=s.getRangeAt(0),c=elOf(r.startContainer)?.closest('[data-p]');
+  if(!c||c!==elOf(r.endContainer)?.closest('[data-p]'))return;
+  const inReader=$('#rtext').contains(c);if(!inReader&&!app.contains(c))return;
+  const rt=route();const aid=inReader?R.ctx?.aid:rt.startsWith('a-')?rt.slice(2):rt.startsWith('w-')?getWork(rt.slice(2))?.aid:null;
+  const a=AM[aid],p=+c.dataset.p;if(!a?.paras[p]||a.paras[p].h)return;
+  const w=s.toString().replace(/[^\u3400-\u9fff\uf900-\ufaff]/g,''),wl=chars(w).length;if(!wl||wl>12)return;
+  const pre=document.createRange();pre.setStart(c,0);pre.setEnd(r.startContainer,r.startOffset);
+  const off=chars(pre.toString()).length-chars(c.querySelector('.pn')?.textContent||'').length;
+  const tc=chars(a.paras[p].t);let best=-1,bd=1e9;
+  for(let i=0;i+wl<=tc.length;i++)if(tc.slice(i,i+wl).join('')===w){const d=Math.abs(i-off);if(d<bd){bd=d;best=i}}
+  if(best<0)return;
+  selPend={w,aid,p,off:best};btn.textContent='＋ 送入词表：'+w;btn.hidden=false;
+}
+$('#addw').addEventListener('pointerdown',e=>e.preventDefault());
+$('#addw').addEventListener('click',()=>{const x=selPend;if(!x)return;$('#addw').hidden=true;try{getSelection().removeAllRanges()}catch(e){}openWord(x)});
+function sentenceOf(t,off,len){const c=chars(t);let s=off,e=off+len;while(s>0&&!'。！？；'.includes(c[s-1])&&off-s<30)s--;while(e<c.length&&!'。！？；'.includes(c[e])&&e-off<40)e++;if(e<c.length)e++;return (s>0&&!'。！？；'.includes(c[s-1])?'…':'')+c.slice(s,e).join('')}
+let wordCtx=null;
+function openWord(x){
+  const ex=S.words.find(v=>v.w===x.w);let auto='',ctx='',a=null;
+  if(x.aid){a=AM[x.aid];const t=a.paras[x.p].t,wl=chars(x.w).length;auto=pyOf(t,x.off,wl);ctx=sentenceOf(t,x.off,wl)}
+  wordCtx={...x,auto,ctx,edit:!!x.edit};
+  const py=ex?.py||auto,src=ctx?{aid:x.aid,p:x.p,ctx}:null;wordCtx.src=src;
+  sheet(`<h3>${x.edit?'编辑生字':'送入词表'}</h3><div class="big">${esc(x.w)}</div>
+${ex&&!x.edit?'<p class="small">这个词已经在生字本里了，可以补充或修改。</p>':''}
+<label for="wPy">读音${auto?'（自动标注，请核对多音字）':''}</label><input id="wPy" value="${esc(py)}" placeholder="例如 zàng">
+<label for="wMean">释义（查正版字典后填写，可以先空着）</label><textarea id="wMean" rows="3">${esc(ex?.mean||'')}</textarea>
+${ctx?`<p class="small">出自《${esc(a.title)}》：${esc(ctx)}</p>`:''}
+<div class="acts"><button class="btn zhu" id="wSave">${ex?'保存':'加入生字本'}</button><a class="btn ghost" style="display:inline-grid;place-items:center;text-decoration:none" href="https://www.zdic.net/hans/${encodeURIComponent(x.w)}" target="_blank" rel="noopener">查汉典</a><button class="btn ghost" data-close>取消</button></div>
+<p class="small">汉典（zdic.net）是常用的在线字典，但不是《新华字典》官方版本。最权威的是商务印书馆的《新华字典》App。</p>`);
+}
+function saveWord(){
+  const x=wordCtx,py=$('#wPy').value.trim(),mean=$('#wMean').value.trim(),by=role==='child'?S.name:'家长';
+  let w=S.words.find(v=>v.w===x.w);
+  if(!w){w={id:'d'+Date.now().toString(36),w:x.w,py,mean,src:[],at:today(),ts:Date.now(),by,done:false};S.words.push(w)}else{w.py=py;w.mean=mean}
+  if(x.src&&!w.src.some(s=>s.aid===x.src.aid&&s.ctx===x.src.ctx))w.src.push(x.src);
+  if(py&&x.auto&&py!==x.auto){S.pyfix[x.w]=py}
+  closeSheet();commit();toast(x.edit?'已保存':'已加入生字本');
+}
+$('#sheet').addEventListener('click',e=>{if(e.target.closest('#wSave'))saveWord()});
+
 /* ---------- backup ---------- */
 const toB64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
 async function exportAll(){
@@ -575,7 +649,7 @@ $('#bkfile').addEventListener('change',async()=>{const f=$('#bkfile').files[0];$
   try{const j=JSON.parse(await f.text());if(j.format!=='langdu-backup')throw 0;
     for(const b of j.blobs||[])await blobPut(b.k,new Blob([unb64(b.d)],{type:b.type||'audio/mpeg'}));
     const s=j.state||{};Object.assign(S.works,s.works||{});Object.assign(S.prog,s.prog||{});S.conq=[...new Set([...S.conq,...(s.conq||[])])];
-    for(const a of s.arts||[])if(!S.arts.some(x=>x.id===a.id))S.arts.push(a);rebuild();commit();toast('已导入 '+Object.keys(s.works||{}).length+' 件作品')}
+    for(const a of s.arts||[])if(!S.arts.some(x=>x.id===a.id))S.arts.push(a);for(const w of s.words||[])if(!S.words.some(x=>x.w===w.w))S.words.push(w);Object.assign(S.pyfix,s.pyfix||{});Object.assign(S.edits,s.edits||{});rebuild();commit();toast('已导入 '+Object.keys(s.works||{}).length+' 件作品')}
   catch(e){toast('这不是朗读美文的备份文件')}});
 
 /* ---------- clicks ---------- */
@@ -597,6 +671,9 @@ app.addEventListener('click',e=>{
   else if(b.dataset.delart){const id=b.dataset.delart;confirmSheet('删除这篇？','篇目和它的作品都会删除，不能恢复。','删除',async()=>{for(const w of Object.values(S.works))if(w.aid===id){for(const v of w.versions)if(v.local)try{await blobDel(v.local)}catch(e){}delete S.works[w.id]}S.arts=S.arts.filter(a=>a.id!==id);rebuild();location.hash='home';commit()})}
   else if(b.id==='proofBtn'){ui.proof=r.slice(2);render();scrollTo(0,0)}
   else if(b.id==='proofCancel'){ui.proof=null;render()}
+  else if(b.dataset.wedit){const w=S.words.find(x=>x.id===b.dataset.wedit);if(w)openWord({w:w.w,edit:1})}
+  else if(b.dataset.wdone){const w=S.words.find(x=>x.id===b.dataset.wdone);if(w){w.done=!w.done;commit()}}
+  else if(b.dataset.wdel){const w=S.words.find(x=>x.id===b.dataset.wdel);if(w)confirmSheet('删除「'+w.w+'」？','会从生字本里删除这个词。','删除',()=>{S.words=S.words.filter(x=>x!==w);commit()})}
   else if(b.id==='exportBtn')exportAll().catch(()=>toast('导出失败'));
   else if(b.id==='importBtn')$('#bkfile').click();
   else if(b.tagName==='I'&&wid){openMark(wid,+b.closest('p').dataset.p,+b.dataset.i)}
