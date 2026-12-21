@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>朗读美文</title>
+<meta name="theme-color" content="#1f3b4d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="朗读美文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161b);--ink:light-dark(#1b2127,#e6ebee);--mute:light-dark(#5d6873,#9aa7b2);--dai:light-dark(#1f3b4d,#8fc0d8);--daib:#1f3b4d;--zhu:light-dark(#c8341a,#ff6d50);--card:light-dark(#f3f5f6,#182127);--line:light-dark(#dfe4e8,#2a353e);--serif:"Noto Serif SC","Songti SC","STSong",serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:var(--serif);line-height:1.15;margin:0}
+a{color:var(--dai)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--zhu);outline-offset:2px}
+input,textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.btn{background:var(--dai);color:var(--bg);border-radius:12px;padding:0 18px;font-weight:600}
+.btn.zhu{background:var(--zhu);color:#fff}.btn.ghost{background:var(--card);color:var(--ink)}
+.small{font-size:13px;color:var(--mute)}
+.sec{font:700 22px/1.2 var(--serif);margin:22px 0 8px}
+.list{display:grid;gap:12px;margin:8px 0 24px}
+.card{display:block;width:100%;text-align:start;background:var(--card);border-radius:16px;padding:14px 16px;border-inline-start:6px solid var(--dai);text-decoration:none;color:inherit}
+.card h3{font-size:19px;margin-bottom:4px}
+.card .meta{font-size:14px;color:var(--mute)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--ink);vertical-align:middle}
+.badge.wait{background:var(--zhu);color:#fff}.badge.done{background:var(--dai);color:var(--bg)}.badge.final{background:#e7b416;color:#1b2127}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 180px}
+.panel{background:var(--card);border-radius:16px;padding:14px 16px;margin:12px 0}
+.panel h3{font-size:18px;margin-bottom:8px}
+.panel .btn.ghost{background:var(--bg)}
+.note{background:light-dark(#fff4f1,#2a1b17);border-radius:12px;padding:10px 14px;font-size:14px;margin:10px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bar{position:sticky;top:0;z-index:5;background:var(--daib);color:#f2f6f8;padding-top:env(safe-area-inset-top)}
+#bar .wrap{display:flex;align-items:center;gap:12px;min-height:56px}
+#bar h1{font-size:20px;flex:1}
+#bar h1 button{min-height:0;color:#fff}
+.seg{display:flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px}
+.seg button{min-height:38px;padding:0 14px;border-radius:999px;color:#dfe9ee;font-size:15px}
+.seg button[aria-pressed=true]{background:#fff;color:#1f3b4d;font-weight:700}
+</style>
+<header id="bar"><div class="wrap">
+<h1><button id="homeBtn">朗读美文</button></h1>
+<div class="seg" role="group" aria-label="身份"><button id="rChild">孩子</button><button id="rParent">家长</button></div>
+</div></header>
+
+<style>
+.hero{background:var(--daib);color:#eef4f7;padding:10px 0 0;overflow:hidden}
+.hero h2{font-size:clamp(34px,8vw,52px);font-weight:900;color:#fff}
+.hero p{margin:0;color:#c6d8e2;max-width:34em}
+.hero svg{display:block;width:100%;height:150px;margin-top:-6px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0}
+.stats div{background:var(--card);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font:900 28px/1.1 var(--serif);color:var(--dai)}
+.stats b.hot{color:var(--zhu)}
+.stats span{font-size:13px;color:var(--mute)}
+.dots{display:flex;gap:5px;margin-top:8px;align-items:center;font-size:13px;color:var(--mute)}
+.dots i{width:22px;height:6px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--zhu)}
+</style>
+<main id="app" aria-live="polite"><div class="wrap"><p class="small">载入中…</p></div></main>
+
+<style>
+.art-h{padding:18px 0 6px}
+.art-h h2{font-size:clamp(26px,6vw,40px);font-weight:900;color:var(--dai)}
+.steps{display:grid;gap:6px;margin:14px 0}
+.step{display:flex;gap:10px;align-items:center;text-align:start;background:var(--card);border-radius:12px;padding:4px 12px;width:100%}
+.step b{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-size:14px}
+.step.on b{background:var(--zhu);border-color:var(--zhu);color:#fff}
+.step.on span{text-decoration:line-through;color:var(--mute)}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.words span{background:var(--card);border-radius:999px;padding:4px 4px 4px 12px;display:inline-flex;align-items:center;gap:2px}
+.words button{min-height:32px;width:32px;color:var(--mute)}
+.para{border-top:1px solid var(--line);padding:14px 0}
+.para p{margin:0 0 6px;font-family:var(--serif);font-size:18px;line-height:1.9}
+.pn{font:700 13px var(--serif);color:var(--zhu);margin-inline-end:6px}
+.para h4{font:900 22px var(--serif);color:var(--dai);margin:0}
+.para .row button{min-height:36px;font-size:14px;padding:0 12px;border-radius:999px;background:var(--card)}
+u.mk{text-decoration:none;border-bottom:3px solid var(--zhu)}
+</style>
+
+<style>
+.work-h{padding:16px 0 4px}
+.work-h h2{font-size:clamp(22px,5vw,32px);color:var(--dai)}
+.vers{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+.vers button{flex:none;background:var(--card);border-radius:12px;padding:4px 12px;text-align:start;font-size:13px;line-height:1.35}
+.vers button[aria-pressed=true]{background:var(--dai);color:var(--bg)}
+.vers b{font-size:15px;display:block}
+audio{width:100%;margin:8px 0}
+.dim{display:flex;align-items:center;gap:4px}
+.dim span{width:3em;font-size:15px}
+.dim button{min-height:40px;width:40px;font-size:24px;color:var(--line);line-height:1}
+.dim button.on{color:#e7b416}
+.times{display:grid;gap:4px;margin:8px 0}
+.times div{display:flex;gap:8px;align-items:center}
+.times button.t{min-height:36px;background:var(--bg);border-radius:8px;padding:0 10px;font-variant-numeric:tabular-nums;color:var(--zhu);font-weight:700}
+.times .x{min-height:36px;width:36px;color:var(--mute)}
+.text{font-family:var(--serif);font-size:19px;line-height:2.1}
+.text p{margin:0 0 10px}
+.text i{font-style:normal;cursor:pointer;border-radius:3px}
+.text i.m{color:#fff;padding:0 1px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-inline-end:4px}
+.mis{display:grid;gap:10px;margin:10px 0 24px}
+.mi{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:var(--card);border-radius:14px;padding:12px}
+.mi .ch{font:900 40px/64px var(--serif);text-align:center;background:var(--bg);border-radius:12px;color:var(--zhu)}
+.mi.ok .ch{color:var(--mute);text-decoration:line-through}
+.mi .ctx{font-family:var(--serif);font-size:15px;margin:2px 0}
+.mi .ctx em{font-style:normal;color:var(--zhu);font-weight:900}
+.mi button.tog{min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg);font-size:14px}
+.form{display:grid;gap:10px;margin:12px 0}
+.form label{font-size:14px;color:var(--mute)}
+</style>
+
+<style>
+#tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+#tabs a{display:grid;place-items:center;min-height:60px;text-decoration:none;color:var(--mute);font-size:15px;font-weight:600}
+#tabs a[aria-current=page]{color:var(--zhu)}
+#tabs a b{display:block;height:3px;width:28px;border-radius:2px;margin:0 auto 4px}
+#tabs a[aria-current=page] b{background:var(--zhu)}
+</style>
+<nav id="tabs" aria-label="主导航" hidden>
+<a href="#home" data-t="home"><span><b></b>篇目</span></a>
+<a href="#works" data-t="works"><span><b></b>作品</span></a>
+<a href="#mistakes" data-t="mistakes"><span><b></b>错字本</span></a>
+<a href="#settings" data-t="settings"><span><b></b>设置</span></a>
+</nav>
+
+<style>
+#reader{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column}
+#reader[hidden]{display:none}
+#rhead{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line)}
+#rhead h3{flex:1;font-size:17px}
+#rhead button{min-width:44px;border-radius:10px;background:var(--card);font-weight:700}
+#rtext{flex:1;overflow:auto;padding:16px 18px 30px;font-family:var(--serif);line-height:2}
+#rtext p{margin:0 0 .9em}
+#rtext h4{margin:0 0 .6em;color:var(--dai)}
+#rbar{border-top:1px solid var(--line);padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;background:var(--card)}
+.recrow{display:flex;align-items:center;gap:12px}
+.recbtn{width:68px;height:68px;border-radius:50%;background:var(--zhu);color:#fff;font-weight:900;font-size:15px;flex:none}
+.recbtn.on{animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(200,52,26,.18)}}
+.clock{font:900 30px/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--dai);transition:width .08s}
+.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--zhu)}
+</style>
+<div id="reader" hidden role="dialog" aria-modal="true" aria-label="朗读模式">
+<div id="rhead"><button id="rClose" aria-label="关闭">×</button><h3 id="rTitle"></h3><button id="fsDown" aria-label="字小一点">A−</button><button id="fsUp" aria-label="字大一点">A+</button></div>
+<div id="rtext"></div>
+<div id="rbar"></div>
+</div>
+
+<style>
+#mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+#mask[hidden]{display:none}
+#sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+#sheet h3{font-size:20px;margin-bottom:8px}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.kinds button{border-radius:10px;border:2px solid var(--c);color:var(--c);font-weight:700}
+.kinds button[aria-pressed=true]{background:var(--c);color:#fff}
+.big{font:900 46px/1 var(--serif);color:var(--zhu)}
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:10;font-size:14px;max-width:90vw}
+#toast[hidden]{display:none}
+</style>
+<div id="mask" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+<input type="file" id="file" accept="audio/*,.m4a,.mp3,.aac,.wav" hidden>
+<input type="file" id="bkfile" accept=".json,application/json" hidden>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KINDS={wrong:['错读','#c8341a'],miss:['漏读','#d98200'],add:['添字','#2f6fd6'],pause:['停顿','#7a5c99']};
+const DIMS=['准确','流利','感情','节奏'];
+const STEPS=['修改错别字','断句及校正标点','正确划分段落','熟练诵读并录音','听写好词好句'];
+const STATUS={submitted:['待批改','wait'],reviewed:['已批改','done'],final:['定稿','final']};
+let A=[],AM={};
+const S={works:{},prog:{},conq:[],arts:[],name:'孩子'};
+let dirty=false,ready=false;
+const ui={ver:{}};
+const blobURL={};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+let role=ls('ld-role')||'parent';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const mb=n=>(n/1048576).toFixed(1)+'MB';
+const chars=s=>Array.from(s||'');
+const countChars=paras=>paras.filter(p=>!p.h).reduce((n,p)=>n+chars(p.t.replace(/[\s，。、；：？！“”‘’（）《》—…,.;:!?()"']/g,'')).length,0);
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2800)}
+
+/* ---------- IndexedDB ---------- */
+let dbp=null;
+const idb=()=>dbp??=new Promise((r,j)=>{const q=indexedDB.open('langdu-web',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv');q.result.createObjectStore('b')};q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+async function tx(store,mode,fn){const d=await idb();return new Promise((r,j)=>{const t=d.transaction(store,mode);const q=fn(t.objectStore(store));t.oncomplete=()=>r(q?.result);t.onerror=()=>j(t.error)})}
+const kvGet=k=>tx('kv','readonly',s=>s.get(k));
+const kvPut=(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
+const kvDel=k=>tx('kv','readwrite',s=>s.delete(k));
+const blobGet=k=>tx('b','readonly',s=>s.get(k));
+const blobPut=(k,v)=>tx('b','readwrite',s=>s.put(v,k));
+const blobDel=k=>tx('b','readwrite',s=>s.delete(k));
+let saveT=null;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>kvPut('state',JSON.parse(JSON.stringify(S))).catch(()=>toast('保存失败：手机存储空间可能不足')),150)}
+function commit(){save();render()}
+
+/* ---------- articles ---------- */
+function rebuild(){AM={};[...A,...S.arts].forEach(a=>AM[a.id]=a)}
+const allArts=()=>[...A,...S.arts];
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+/* ---------- helpers ---------- */
+function getWork(id){return S.works[id]||null}
+function works(){return Object.values(S.works).filter(w=>w?.versions?.length&&AM[w.aid]).sort((a,b)=>(b.ct||0)-(a.ct||0))}
+function prog(aid){return S.prog[aid]||{s:[0,0,0,0,0],words:[]}}
+function latestRev(w){return (w.reviews||{})[w.versions.at(-1).n]}
+function avg(r){const s=(r?.scores||[]).filter(x=>x>0);return s.length?(s.reduce((a,b)=>a+b,0)/s.length).toFixed(1):'—'}
+function paraNo(a,p){let n=0;for(let i=0;i<=p;i++)if(!a.paras[i].h)n++;return n}
+function segName(w,a){return w.seg>=0?'第 '+paraNo(a,w.seg)+' 段':'整篇'}
+const mins=a=>Math.max(1,Math.round(a.chars/230));
+
+/* ---------- views ---------- */
+const hero=`<section class="hero"><div class="wrap"><h2>读山河</h2><p>一篇美文，分段练，整篇交。家长在原文上留下批注，下一次读得更好。</p></div>
+<svg viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 105 L90 50 L150 85 L230 25 L320 90 L400 45 L470 80 L560 15 L650 75 L720 48 L800 85 V150 H0Z" fill="#2c5268"/>
+<path d="M0 125 L70 90 L160 115 L250 70 L340 112 L430 80 L520 116 L610 76 L700 108 L800 90 V150 H0Z" fill="#37677f"/>
+<path d="M0 150 C120 132 220 146 330 133 C450 118 560 142 680 129 C740 123 780 132 800 131 V150Z" fill="#8fc0d8" opacity=".55"/>
+<circle cx="640" cy="30" r="13" fill="#c8341a"/></svg></section>`;
+
+function vHome(){
+  const ws=works(),wait=ws.filter(w=>w.status==='submitted').length,open=mistakes().filter(m=>!S.conq.includes(m.key)).length;
+  return hero+`<div class="wrap"><div class="stats">
+<div><b>${allArts().length}</b><span>篇目</span></div><div><b>${ws.length}</b><span>作品</span></div>
+<div><b class="${wait?'hot':''}">${wait}</b><span>${role==='parent'?'待批改':'待家长批'}</span></div><div><b class="${open?'hot':''}">${open}</b><span>未攻克</span></div></div>
+<h3 class="sec">篇目</h3><div class="list">${allArts().map(a=>{const p=prog(a.id),n=ws.filter(w=>w.aid===a.id).length;
+return `<a class="card" href="#a-${esc(a.id)}"><h3>${esc(a.title)}</h3>
+<div class="meta">${a.author?esc(a.author)+' · ':''}${a.chars} 字 · 约 ${mins(a)} 分钟${n?' · '+n+' 件作品':''}</div>
+<div class="dots">${p.s.map(x=>`<i class="${x?'on':''}"></i>`).join('')}<span>精读 ${p.s.filter(Boolean).length}/5</span></div></a>`}).join('')}</div>
+${role==='parent'?'<div class="acts"><a class="btn ghost" href="#add" style="display:inline-grid;place-items:center;min-height:44px;text-decoration:none">＋ 添加篇目</a></div>':''}</div>`;
+}
+
+function marksForArticle(aid){const m={};for(const w of works())if(w.aid===aid){for(const k of latestRev(w)?.marks||[])m[k.p+':'+k.i]=k}return m}
+
+function vArticle(aid){
+  const a=AM[aid];if(!a)return '<div class="wrap"><p>找不到这篇文章。</p></div>';
+  const p=prog(aid),mk=marksForArticle(aid),ws=works().filter(w=>w.aid===aid),whole=ws.filter(w=>w.seg<0);
+  return `<div class="wrap"><div class="art-h"><h2>${esc(a.title)}</h2><p class="small">${a.author?esc(a.author)+' · ':''}${a.chars} 字 · 约 ${mins(a)} 分钟</p></div>
+<h3 class="sec">精读五步</h3><div class="steps">${STEPS.map((s,i)=>`<button class="step ${p.s[i]?'on':''}" data-step="${i}" aria-pressed="${!!p.s[i]}"><b>${i+1}</b><span>${s}</span></button>`).join('')}</div>
+<div class="small">好词好句</div><div class="words">${p.words.map((w,i)=>`<span>${esc(w)}<button data-delword="${i}" aria-label="删除">×</button></span>`).join('')||'<span class="small" style="background:none;padding:0">还没有收录</span>'}</div>
+<form class="row" id="wordForm"><input id="wordIn" placeholder="收录一个好词或好句" autocomplete="off"><button class="btn ghost">收录</button></form>
+<h3 class="sec">整篇朗读</h3>
+<div class="acts"><button class="btn zhu" data-rec="${esc(aid)}|-1">开始整篇朗读</button><button class="btn ghost" data-imp="${esc(aid)}|-1">导入录音文件</button></div>
+${whole.length?`<div class="list">${whole.map(workCard).join('')}</div>`:''}
+<h3 class="sec">原文 · 分段练习</h3>
+${a.paras.map((pp,i)=>{if(pp.h)return `<div class="para"><h4>${esc(pp.t)}</h4></div>`;
+ const segs=ws.filter(w=>w.seg===i);
+ const txt=chars(pp.t).map((c,j)=>mk[i+':'+j]?`<u class="mk">${esc(c)}</u>`:esc(c)).join('');
+ return `<div class="para"><p><span class="pn">${paraNo(a,i)}</span>${txt}</p><div class="row"><button data-rec="${esc(aid)}|${i}">录这一段</button>${segs.map(w=>`<a class="small" href="#w-${w.id}">本段作品 · ${w.versions.length} 版</a>`).join('')}</div></div>`}).join('')}
+${a.custom&&role==='parent'?`<div class="acts"><button class="btn ghost" data-delart="${esc(aid)}">删除这篇</button></div>`:''}
+</div>`;
+}
+
+function workCard(w){
+  const a=AM[w.aid];const st=STATUS[w.status]||STATUS.submitted,r=latestRev(w);
+  return `<a class="card" href="#w-${w.id}" style="border-inline-start-color:${w.status==='final'?'#e7b416':w.status==='submitted'?'var(--zhu)':'var(--dai)'}">
+<h3>${esc(a.title)}</h3><div class="meta">${segName(w,a)} · ${esc(w.by||'')} · 第 ${w.versions.length} 版 · ${esc(w.versions.at(-1).at)} <span class="badge ${st[1]}">${st[0]}</span></div>
+<div class="meta">均分 ${avg(r)} · 标错 ${(r?.marks||[]).length} 处</div></a>`;
+}
+
+function vWorks(){
+  const ws=works(),fin=ws.filter(w=>w.status==='final'),rest=ws.filter(w=>w.status!=='final');
+  return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">作品</h2>
+${fin.length?`<h3 class="sec">定稿精品</h3><div class="list">${fin.map(workCard).join('')}</div>`:''}
+<h3 class="sec">${fin.length?'练习中':'全部作品'}</h3><div class="list">${rest.map(workCard).join('')||'<p class="small">还没有作品。到篇目里录第一段。</p>'}</div></div>`;
+}
+
+function vWork(id){
+  const w=getWork(id);if(!w||!AM[w.aid])return '<div class="wrap"><p>找不到这件作品。</p></div>';
+  const a=AM[w.aid];const n=ui.ver[id]||w.versions.at(-1).n;const v=w.versions.find(x=>x.n==n)||w.versions.at(-1);
+  const r=(w.reviews||{})[v.n]||{};const scores=r.scores||[0,0,0,0];const mk={};(r.marks||[]).forEach(k=>mk[k.p+':'+k.i]=k);
+  const paras=w.seg>=0?[w.seg]:a.paras.map((_,i)=>i).filter(i=>!a.paras[i].h);
+  const st=STATUS[w.status]||STATUS.submitted,P=role==='parent';
+  return `<div class="wrap"><div class="work-h"><p class="small"><a href="#a-${esc(a.id)}">${esc(a.title)}</a></p><h2>${segName(w,a)}朗读 <span class="badge ${st[1]}">${st[0]}</span></h2>
+<p class="small">朗读：${esc(w.by)} · ${v.dur?mmss(v.dur)+' · ':''}${v.size?mb(v.size):''}${v.gain!=null?' · 音量已调整 '+(v.gain>0?'+':'')+v.gain.toFixed(0)+' dB':''}</p></div>
+<div class="vers" role="group" aria-label="版本">${w.versions.map(x=>{const rr=(w.reviews||{})[x.n];return `<button data-ver="${x.n}" aria-pressed="${x.n==v.n}"><b>第 ${x.n} 版</b>${esc(x.at)} · 标错 ${(rr?.marks||[]).length} · ${avg(rr)} 分</button>`}).join('')}</div>
+<audio id="au" controls preload="metadata" data-local="${esc(v.local)}"></audio>
+<div class="panel"><h3>时间点批注</h3>
+${P?'<button class="btn ghost" id="tmark">在当前播放位置打点</button>':''}
+<div class="times">${(r.times||[]).map((t,i)=>`<div><button class="t" data-seek="${t.t}">${mmss(t.t)}</button><span>${esc(t.note)}</span>${P?`<button class="x" data-deltime="${i}" aria-label="删除">×</button>`:''}</div>`).join('')||'<span class="small">还没有打点。'+(P?'边听边在读错的地方点一下。':'')+'</span>'}</div></div>
+<div class="panel"><h3>评分与点评</h3>
+${DIMS.map((d,i)=>`<div class="dim"><span>${d}</span>${[1,2,3,4,5].map(s=>`<button ${P?'':'disabled'} data-dim="${i}" data-s="${s}" class="${scores[i]>=s?'on':''}" aria-label="${d} ${s} 星">★</button>`).join('')}</div>`).join('')}
+${P?`<textarea id="cmt" rows="3" placeholder="总评：这一版哪里进步了，下次注意什么">${esc(r.comment||'')}</textarea><div class="acts"><button class="btn" id="saveCmt">保存点评</button></div>`
+ :`<p>${r.comment?esc(r.comment):'<span class="small">家长还没写点评。</span>'}</p>`}</div>
+<div class="panel"><h3>原文标错</h3><div class="legend">${Object.values(KINDS).map(k=>`<span style="--c:${k[1]}">${k[0]}</span>`).join('')}</div>
+<p class="small">${P?'点任意一个字，标出错读、漏读、添字或停顿。':'点有颜色的字，看家长的批注。'} 本版共 ${(r.marks||[]).length} 处。</p>
+<div class="text" id="txt">${paras.map(p=>`<p data-p="${p}"><span class="pn">${paraNo(a,p)}</span>${chars(a.paras[p].t).map((c,j)=>{const k=mk[p+':'+j];return `<i data-i="${j}"${k?` class="m" style="background:${KINDS[k.k]?.[1]}"`:''}>${esc(c)}</i>`}).join('')}</p>`).join('')}</div></div>
+<div class="acts">${P?`<button class="btn ${w.status==='final'?'ghost':''}" id="final">${w.status==='final'?'取消定稿':'设为定稿 ⭐'}</button>`:''}<button class="btn zhu" data-rec="${esc(a.id)}|${w.seg}|${w.id}">重录新版本</button><button class="btn ghost" data-imp="${esc(a.id)}|${w.seg}|${w.id}">导入新版本</button>${P?`<button class="btn ghost" data-delwork="${w.id}">删除作品</button>`:''}</div>
+</div>`;
+}
+
+function mistakes(){
+  const m={};
+  for(const w of works()){const a=AM[w.aid];
+    for(const [n,r] of Object.entries(w.reviews||{}))for(const k of r.marks||[]){
+      const t=chars(a.paras[k.p]?.t),ch=t[k.i]||'';const key=ch+'|'+k.k;
+      const e=(m[key]??={ch,k:k.k,key,n:0,ctx:[]});e.n++;
+      e.ctx.push({pre:t.slice(Math.max(0,k.i-7),k.i).join(''),post:t.slice(k.i+1,k.i+8).join(''),note:k.note,w:w.id,title:a.title,v:n});
+    }}
+  return Object.values(m).sort((x,y)=>y.n-x.n);
+}
+function vMistakes(){
+  const ms=mistakes(),open=ms.filter(x=>!S.conq.includes(x.key)),done=ms.filter(x=>S.conq.includes(x.key));
+  const item=x=>`<div class="mi ${S.conq.includes(x.key)?'ok':''}"><div class="ch">${esc(x.ch)}</div><div>
+<div><span class="badge" style="background:${KINDS[x.k]?.[1]};color:#fff">${KINDS[x.k]?.[0]}</span> <b>${x.n} 次</b></div>
+${x.ctx.slice(0,3).map(c=>`<div class="ctx">…${esc(c.pre)}<em>${esc(x.ch)}</em>${esc(c.post)}… <a class="small" href="#w-${c.w}">${esc(c.title)} · 第${esc(c.v)}版</a>${c.note?`<div class="small">批注：${esc(c.note)}</div>`:''}</div>`).join('')}
+${role==='parent'?`<button class="tog" data-conq="${esc(x.key)}">${S.conq.includes(x.key)?'重新打开':'标为已攻克'}</button>`:''}</div></div>`;
+  return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">错字本</h2>
+<p class="small">所有批改中标出的错误自动汇总，按出现次数排列。下次朗读前先看一遍。</p>
+<h3 class="sec">未攻克 · ${open.length}</h3><div class="mis">${open.map(item).join('')||'<p class="small">暂时没有。家长批改时在原文上点字标错，就会出现在这里。</p>'}</div>
+${done.length?`<h3 class="sec">已攻克 · ${done.length}</h3><div class="mis">${done.map(item).join('')}</div>`:''}</div>`;
+}
+
+function vSettings(){
+  return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">设置</h2>
+<div class="panel"><h3>孩子的昵称</h3><form class="row" id="nameForm"><input id="nameIn" value="${esc(S.name)}" maxlength="20"><button class="btn ghost">保存</button></form>
+<p class="small">只显示昵称，不用真名。</p></div>
+<div class="panel"><h3>备份</h3><p class="small" id="usage">这一版的录音和批改都只存在这台设备的浏览器里。建议每周导出一次备份，存到电脑或网盘。</p>
+<div class="acts"><button class="btn" id="exportBtn">导出备份</button><button class="btn ghost" id="importBtn">导入备份</button></div>
+<p class="small">在微信里打开时无法下载文件，请用 Safari 或 Chrome。</p></div>
+<div class="panel"><h3>添加到主屏幕</h3><p class="small">iPhone：在 Safari 里点「分享」→「添加到主屏幕」。安卓：在 Chrome 菜单里点「添加到主屏幕」。从主屏幕打开像 App 一样全屏，浏览器也更不容易清掉本地数据。</p></div>
+
+<p class="small">MP3 压缩使用 LAME 编码器（lame.sourceforge.net，LGPL）。</p></div>`;
+}
+
+function vAdd(){
+  return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">添加篇目</h2>
+<form class="form" id="addForm"><label for="adT">标题</label><input id="adT" required>
+<label for="adA">作者或出处（可不填）</label><input id="adA">
+<label for="adX">正文：一段一行，空行会被忽略；单独一行的「一」「二」会当作小标题</label><textarea id="adX" rows="12" required></textarea>
+<button class="btn zhu">添加</button></form><p class="small">新加的篇目只存在这台设备上。</p></div>`;
+}
+
+function route(){return decodeURIComponent(location.hash.slice(1))||'home'}
+function render(){
+  if(!ready)return;
+  const ae=document.activeElement;if(ae&&app.contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)){dirty=true;return}
+  dirty=false;const r=route();
+  app.innerHTML=r==='works'?vWorks():r==='mistakes'?vMistakes():r==='settings'?vSettings():r==='add'?vAdd():r.startsWith('a-')?vArticle(r.slice(2)):r.startsWith('w-')?vWork(r.slice(2)):vHome();
+  const tab=r.startsWith('w-')?'works':r.startsWith('a-')||r==='add'?'home':r;
+  document.querySelectorAll('#tabs a').forEach(x=>x.dataset.t===tab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+  $('#rChild').setAttribute('aria-pressed',role==='child');$('#rParent').setAttribute('aria-pressed',role==='parent');
+  hydrate();
+  if(r==='settings')showUsage();
+}
+async function hydrate(){for(const au of app.querySelectorAll('audio[data-local]')){const k=au.dataset.local;try{if(!blobURL[k]){const b=await blobGet(k);if(!b)throw 0;blobURL[k]=URL.createObjectURL(b)}au.src=blobURL[k]}catch(e){au.replaceWith(Object.assign(document.createElement('p'),{className:'small',textContent:'找不到这段录音（可能在另一台设备上）。'}))}}}
+async function showUsage(){try{const e=await navigator.storage?.estimate?.();if(e&&$('#usage'))$('#usage').textContent+=` 目前已用 ${mb(e.usage||0)}。`}catch(e){}}
+let lastRoute=route();
+addEventListener('hashchange',()=>{dirty=false;document.activeElement?.blur?.();render();if(route()!==lastRoute)scrollTo(0,0);lastRoute=route()});
+app.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
+
+/* ---------- sheet ---------- */
+function sheet(html){$('#sheet').innerHTML=html;$('#mask').hidden=false;$('#sheet').querySelector('input,button')?.focus()}
+function closeSheet(){$('#mask').hidden=true;$('#sheet').innerHTML='';if(dirty)render()}
+$('#mask').addEventListener('click',e=>{if(e.target.id==='mask'||e.target.closest('[data-close]'))closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#mask').hidden)closeSheet()});
+function confirmSheet(title,text,label,fn){sheet(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="acts"><button class="btn zhu" id="okBtn">${esc(label)}</button><button class="btn ghost" data-close>取消</button></div>`);$('#okBtn').onclick=()=>{closeSheet();fn()}}
+
+function editRev(id,fn){const w=getWork(id);w.reviews??={};const n=ui.ver[id]||w.versions.at(-1).n;
+  const r=w.reviews[n]??={scores:[0,0,0,0],comment:'',marks:[],times:[]};r.marks??=[];r.times??=[];r.scores??=[0,0,0,0];
+  fn(r);if(w.status!=='final')w.status='reviewed';commit()}
+
+let markCtx=null;
+function openMark(id,p,i){
+  const w=getWork(id),a=AM[w.aid],t=chars(a.paras[p].t),n=ui.ver[id]||w.versions.at(-1).n;
+  const ex=((w.reviews||{})[n]?.marks||[]).find(k=>k.p==p&&k.i==i);
+  markCtx={id,p,i,k:ex?.k||'wrong'};
+  const ctx=`<p class="small">…${esc(t.slice(Math.max(0,i-8),i).join(''))}<b>${esc(t[i])}</b>${esc(t.slice(i+1,i+9).join(''))}…</p>`;
+  if(role!=='parent'){if(!ex)return;sheet(`<h3>家长批注</h3><div class="big">${esc(t[i])}</div><p><span class="badge" style="background:${KINDS[ex.k][1]};color:#fff">${KINDS[ex.k][0]}</span> ${esc(ex.note||'')}</p>${ctx}<button class="btn" data-close>知道了</button>`);return}
+  sheet(`<h3>标错</h3><div class="big">${esc(t[i])}</div>${ctx}
+<div class="kinds">${Object.entries(KINDS).map(([k,v])=>`<button data-kind="${k}" style="--c:${v[1]}" aria-pressed="${k===markCtx.k}">${v[0]}</button>`).join('')}</div>
+<input id="markNote" placeholder="批注，例如：读成了 zhuàng，应读 chuáng" value="${esc(ex?.note||'')}">
+<div class="acts"><button class="btn zhu" id="markSave">保存</button>${ex?'<button class="btn ghost" id="markDel">删除这处标记</button>':''}<button class="btn ghost" data-close>取消</button></div>`);
+}
+$('#sheet').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.kind){markCtx.k=b.dataset.kind;$('#sheet').querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  if(b.id==='markSave'||b.id==='markDel'){const {id,p,i,k}=markCtx,note=$('#markNote').value.trim(),del=b.id==='markDel';
+    closeSheet();editRev(id,r=>{r.marks=r.marks.filter(m=>!(m.p==p&&m.i==i));if(!del)r.marks.push({p,i,k,note})});toast(del?'已删除':'已标记')}
+  if(b.id==='timeSave'){const t=+b.dataset.t,note=$('#timeNote').value.trim(),w=b.dataset.w;closeSheet();editRev(w,r=>{r.times.push({t,note});r.times.sort((x,y)=>x.t-y.t)});toast('已打点')}
+});
+
+/* ---------- audio processing ---------- */
+let lameP=null;
+function loadLame(){return lameP??=new Promise((r,j)=>{if(window.lamejs)return r();const s=document.createElement('script');s.src='lame.min.js';s.onload=()=>r();s.onerror=()=>{lameP=null;j(new Error('lame'))};document.head.appendChild(s)})}
+const pause0=()=>new Promise(r=>setTimeout(r,0));
+async function processAudio(blob,onp){
+  const buf=await blob.arrayBuffer();
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  let dec;try{dec=await new Promise((r,j)=>{const p=ac.decodeAudioData(buf,r,j);p?.then?.(r,j)})}finally{try{ac.close()}catch(e){}}
+  onp(.05,'正在整理声音…');
+  const sr=24000,len=Math.max(1,Math.ceil(dec.duration*sr));
+  const off=new OfflineAudioContext(1,len,sr);const src=off.createBufferSource();src.buffer=dec;
+  const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=80;src.connect(hp);hp.connect(off.destination);src.start();
+  const out=await off.startRendering();const x=out.getChannelData(0);
+  onp(.15,'正在调整音量…');await pause0();
+  const gain=normalize(x,sr);
+  let mp3=null;
+  try{await loadLame();mp3=await toMp3(x,sr,f=>onp(.2+f*.8,'正在压缩… '+Math.round(f*100)+'%'))}catch(e){}
+  return {blob:mp3,orig:blob,dur:dec.duration,gain};
+}
+function normalize(x,sr){
+  const bl=Math.floor(sr*.4),hop=bl>>1,pw=[];
+  for(let i=0;i+bl<=x.length;i+=hop){let s=0;for(let j=i;j<i+bl;j++)s+=x[j]*x[j];pw.push(s/bl)}
+  const g1=pw.filter(p=>p>1e-5);if(!g1.length)return 0;
+  let m=g1.reduce((a,b)=>a+b,0)/g1.length;const g2=g1.filter(p=>p>m*.1);m=g2.reduce((a,b)=>a+b,0)/g2.length;
+  const g=Math.min(30,Math.max(-12,-16-10*Math.log10(m))),k=10**(g/20),th=.6,c=.85;
+  for(let i=0;i<x.length;i++){let v=x[i]*k,a=Math.abs(v);if(a>th){a=th+(c-th)*Math.tanh((a-th)/(c-th));v=v<0?-a:a}x[i]=v}
+  return g;
+}
+async function toMp3(x,sr,onp){
+  const enc=new lamejs.Mp3Encoder(1,sr,48),out=[],step=1152*16,buf=new Int16Array(step);let c=0;
+  for(let i=0;i<x.length;i+=step){const n=Math.min(step,x.length-i),a=n===step?buf:new Int16Array(n);
+    for(let j=0;j<n;j++){const v=x[i+j];a[j]=v<=-1?-32768:v>=1?32767:v*32767|0}
+    const b=enc.encodeBuffer(a);if(b.length)out.push(new Uint8Array(b));
+    if(++c%20===0){onp(i/x.length);await pause0()}}
+  const e=enc.flush();if(e.length)out.push(new Uint8Array(e));
+  return new Blob(out,{type:'audio/mpeg'});
+}
+
+/* ---------- reader / recorder ---------- */
+const R={ctx:null,stream:null,rec:null,chunks:[],acc:0,t0:0,tick:0,raf:0,an:null,wake:null,state:'idle',res:null,url:null,low:0};
+let fs=+(ls('ld-fs')||20);
+function openReader(aid,seg,wid){
+  const a=AM[aid];R.ctx={aid,seg,wid};R.state='idle';R.res=null;
+  $('#rTitle').textContent=a.title+' · '+(seg>=0?'第 '+paraNo(a,seg)+' 段':'整篇');
+  const ps=seg>=0?[seg]:a.paras.map((_,i)=>i);
+  $('#rtext').innerHTML=ps.map(i=>a.paras[i].h?`<h4>${esc(a.paras[i].t)}</h4>`:`<p>${esc(a.paras[i].t)}</p>`).join('');
+  $('#rtext').style.fontSize=fs+'px';$('#rtext').scrollTop=0;
+  $('#reader').hidden=false;document.body.style.overflow='hidden';drawBar();
+}
+function closeReader(){if(R.state==='rec'||R.state==='paused'||R.state==='proc')return;$('#reader').hidden=true;document.body.style.overflow='';if(R.url){URL.revokeObjectURL(R.url);R.url=null}R.res=null}
+function elapsed(){return R.acc+(R.state==='rec'?(performance.now()-R.t0)/1000:0)}
+function drawBar(msg){
+  const s=R.state,b=$('#rbar');
+  if(s==='idle')b.innerHTML=`<div class="recrow"><button class="recbtn" id="recGo">开始</button><div><div class="clock">0:00</div><div class="small">把手机放稳，离嘴巴一拳左右。录音时屏幕会保持常亮。</div></div></div>`;
+  else if(s==='rec'||s==='paused')b.innerHTML=`<div class="meter"><i id="lvl"></i></div><div class="recrow"><button class="recbtn ${s==='rec'?'on':''}" id="recStop">完成</button><div style="flex:1"><div class="clock" id="clk">${mmss(elapsed())}</div><div class="small" id="recHint">${s==='rec'?'正在录音…':'已暂停'}</div></div><button class="btn ghost" id="recPause">${s==='rec'?'暂停':'继续'}</button></div>`;
+  else if(s==='proc')b.innerHTML=`<div class="small" id="pMsg">${esc(msg||'正在处理…')}</div><div class="prog"><i id="pBar"></i></div><div class="small">处理时请不要离开这个页面。</div>`;
+  else if(s==='done'){const r=R.res;const w=R.ctx.wid?getWork(R.ctx.wid):null;const n=(w?.versions.at(-1)?.n||0)+1;
+    b.innerHTML=`<audio controls src="${R.url}"></audio><div class="small">时长 ${mmss(r.dur)} · ${mb((r.blob||r.orig).size)}${r.blob?' · 音量已调整 '+(r.gain>0?'+':'')+r.gain.toFixed(0)+' dB':' · 压缩组件未载入，保存原始录音'}</div>
+<div class="acts" style="margin:0"><button class="btn zhu" id="recSave">保存为第 ${n} 版</button><button class="btn ghost" id="recAgain">重录</button><button class="btn ghost" id="recDrop">放弃</button></div>`}
+  $('#rClose').disabled=s==='rec'||s==='paused'||s==='proc';
+}
+async function recStart(){
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('这个浏览器不支持录音，请用 Safari 或 Chrome 打开');return}
+  try{R.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
+  catch(e){sheet(`<h3>无法使用麦克风</h3><p>请允许这个网页使用麦克风：iPhone 在「设置 → Safari → 麦克风」，安卓在浏览器地址栏左侧的锁形图标里。微信内置浏览器可能不支持录音，请点右上角用浏览器打开。</p><button class="btn" data-close>知道了</button>`);return}
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported?.(t));
+  R.rec=new MediaRecorder(R.stream,mt?{mimeType:mt,audioBitsPerSecond:96000}:undefined);R.chunks=[];
+  R.rec.ondataavailable=e=>{if(e.data?.size)R.chunks.push(e.data)};R.rec.start(1000);
+  R.acc=0;R.t0=performance.now();R.state='rec';R.low=0;drawBar();
+  try{R.wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  try{const AC=window.AudioContext||window.webkitAudioContext;R.ac=new AC();const s=R.ac.createMediaStreamSource(R.stream);R.an=R.ac.createAnalyser();R.an.fftSize=1024;s.connect(R.an)}catch(e){R.an=null}
+  const data=new Float32Array(1024);
+  const loop=()=>{if(R.state!=='rec'&&R.state!=='paused')return;const c=$('#clk');if(c)c.textContent=mmss(elapsed());
+    if(R.an&&R.state==='rec'){R.an.getFloatTimeDomainData(data);let s=0;for(const v of data)s+=v*v;const db=10*Math.log10(s/data.length+1e-9);const l=$('#lvl');if(l)l.style.width=Math.max(0,Math.min(100,(db+60)*1.7))+'%';
+      R.low=db>-45&&db<-36?R.low+1:db>=-36?0:R.low;const h=$('#recHint');if(h)h.textContent=R.low>240?'声音有点小，可以靠近一点或大声一点':'正在录音…'}
+    R.raf=requestAnimationFrame(loop)};loop();
+}
+function recPause(){if(R.state==='rec'){R.rec.pause();R.acc=elapsed();R.state='paused'}else{R.rec.resume();R.t0=performance.now();R.state='rec'}drawBar()}
+async function recStop(){
+  const blob=await new Promise(r=>{R.rec.onstop=()=>r(new Blob(R.chunks,{type:R.rec.mimeType||'audio/mp4'}));R.rec.stop()});
+  R.stream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(R.raf);try{R.ac?.close()}catch(e){}try{R.wake?.release()}catch(e){}
+  await runProcess(blob);
+}
+async function runProcess(blob){
+  R.state='proc';drawBar('正在处理…');
+  try{R.res=await processAudio(blob,(f,m)=>{const b=$('#pBar'),t=$('#pMsg');if(b)b.style.width=Math.round(f*100)+'%';if(t)t.textContent=m})}
+  catch(e){R.state='idle';drawBar();sheet(`<h3>无法读取这段录音</h3><p>文件格式可能不被这个浏览器支持。可以换 MP3 或 M4A 格式再试。</p><button class="btn" data-close>知道了</button>`);return}
+  R.url=URL.createObjectURL(R.res.blob||R.res.orig);R.state='done';drawBar();
+}
+async function recSave(){
+  const r=R.res,c=R.ctx,f=r.blob||r.orig,k='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await blobPut(k,f)}catch(e){toast('保存失败：手机存储空间可能不足');return}
+  let w=c.wid?getWork(c.wid):null;
+  if(!w){w={id:'w'+Date.now().toString(36),aid:c.aid,seg:c.seg,by:role==='child'?S.name:'家长',status:'submitted',featured:false,versions:[],reviews:{},ct:Date.now()};S.works[w.id]=w}
+  const v={n:(w.versions.at(-1)?.n||0)+1,local:k,at:today(),dur:Math.round(r.dur),size:f.size,gain:r.blob?Math.round(r.gain):null};
+  w.versions.push(v);if(w.status!=='final')w.status='submitted';ui.ver[w.id]=v.n;
+  if(c.seg<0){const p=structuredClone(prog(c.aid));p.s[3]=1;S.prog[c.aid]=p}
+  R.state='idle';closeReader();save();location.hash='w-'+w.id;render();toast('已保存为第 '+v.n+' 版');
+}
+$('#rbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='recGo')recStart();else if(b.id==='recPause')recPause();else if(b.id==='recStop')recStop();
+  else if(b.id==='recSave')recSave();else if(b.id==='recAgain'){if(R.url)URL.revokeObjectURL(R.url);R.url=null;R.res=null;R.state='idle';drawBar()}
+  else if(b.id==='recDrop'){R.state='idle';closeReader()}});
+$('#rClose').addEventListener('click',closeReader);
+$('#fsUp').addEventListener('click',()=>{fs=Math.min(34,fs+2);ls('ld-fs',fs);$('#rtext').style.fontSize=fs+'px'});
+$('#fsDown').addEventListener('click',()=>{fs=Math.max(15,fs-2);ls('ld-fs',fs);$('#rtext').style.fontSize=fs+'px'});
+let impCtx=null;
+$('#file').addEventListener('change',()=>{const f=$('#file').files[0];$('#file').value='';if(!f||!impCtx)return;const c=impCtx;impCtx=null;openReader(c.aid,c.seg,c.wid);runProcess(f)});
+
+/* ---------- backup ---------- */
+const toB64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
+async function exportAll(){
+  toast('正在打包备份…');const keys=new Set();for(const w of Object.values(S.works))for(const v of w.versions)if(v.local)keys.add(v.local);
+  const blobs=[];for(const k of keys){const b=await blobGet(k);if(b)blobs.push({k,type:b.type,d:await toB64(b)})}
+  const data=new Blob([JSON.stringify({format:'langdu-backup',v:1,at:new Date().toISOString(),state:S,blobs})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='langdu-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('备份已生成：'+mb(data.size));
+}
+$('#bkfile').addEventListener('change',async()=>{const f=$('#bkfile').files[0];$('#bkfile').value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.format!=='langdu-backup')throw 0;
+    for(const b of j.blobs||[])await blobPut(b.k,new Blob([unb64(b.d)],{type:b.type||'audio/mpeg'}));
+    const s=j.state||{};Object.assign(S.works,s.works||{});Object.assign(S.prog,s.prog||{});S.conq=[...new Set([...S.conq,...(s.conq||[])])];
+    for(const a of s.arts||[])if(!S.arts.some(x=>x.id===a.id))S.arts.push(a);rebuild();commit();toast('已导入 '+Object.keys(s.works||{}).length+' 件作品')}
+  catch(e){toast('这不是朗读美文的备份文件')}});
+
+/* ---------- clicks ---------- */
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button,i[data-i]');if(!b)return;const r=route();const wid=r.startsWith('w-')?r.slice(2):null;
+  if(b.dataset.step!==undefined){const aid=r.slice(2),p=structuredClone(prog(aid));p.s[+b.dataset.step]=p.s[+b.dataset.step]?0:1;S.prog[aid]=p;commit()}
+  else if(b.dataset.delword!==undefined){const aid=r.slice(2),p=structuredClone(prog(aid));p.words.splice(+b.dataset.delword,1);S.prog[aid]=p;commit()}
+  else if(b.dataset.rec){const [aid,seg,w]=b.dataset.rec.split('|');openReader(aid,+seg,w||null)}
+  else if(b.dataset.imp){const [aid,seg,w]=b.dataset.imp.split('|');impCtx={aid,seg:+seg,wid:w||null};$('#file').click()}
+  else if(b.dataset.ver){ui.ver[wid]=+b.dataset.ver;render()}
+  else if(b.dataset.seek!==undefined){const au=$('#au');if(au){au.currentTime=+b.dataset.seek;au.play().catch(()=>{})}}
+  else if(b.dataset.deltime!==undefined){editRev(wid,r=>r.times.splice(+b.dataset.deltime,1))}
+  else if(b.dataset.dim!==undefined&&role==='parent'){editRev(wid,r=>{const d=+b.dataset.dim,s=+b.dataset.s;r.scores[d]=r.scores[d]===s?s-1:s})}
+  else if(b.id==='saveCmt'){const c=$('#cmt').value.trim();$('#cmt').blur();editRev(wid,r=>r.comment=c);toast('点评已保存')}
+  else if(b.id==='tmark'){const t=Math.floor($('#au')?.currentTime||0);sheet(`<h3>在 ${mmss(t)} 打点</h3><input id="timeNote" placeholder="这里怎么了？例如：语速太快、漏了一句"><div class="acts"><button class="btn zhu" id="timeSave" data-t="${t}" data-w="${esc(wid)}">保存</button><button class="btn ghost" data-close>取消</button></div>`)}
+  else if(b.id==='final'){const w=getWork(wid);w.status=w.status==='final'?'reviewed':'final';w.featured=w.status==='final';commit();toast(w.status==='final'?'已设为定稿':'已取消定稿')}
+  else if(b.dataset.conq){const k=b.dataset.conq;S.conq=S.conq.includes(k)?S.conq.filter(x=>x!==k):[...S.conq,k];commit()}
+  else if(b.dataset.delwork){const w=getWork(b.dataset.delwork);confirmSheet('删除这件作品？','会删除它的全部 '+w.versions.length+' 个版本和批改，删除后不能恢复。','删除',async()=>{for(const v of w.versions)if(v.local)try{await blobDel(v.local)}catch(e){}delete S.works[w.id];location.hash='works';commit()})}
+  else if(b.dataset.delart){const id=b.dataset.delart;confirmSheet('删除这篇？','篇目和它的作品都会删除，不能恢复。','删除',async()=>{for(const w of Object.values(S.works))if(w.aid===id){for(const v of w.versions)if(v.local)try{await blobDel(v.local)}catch(e){}delete S.works[w.id]}S.arts=S.arts.filter(a=>a.id!==id);rebuild();location.hash='home';commit()})}
+  else if(b.id==='exportBtn')exportAll().catch(()=>toast('导出失败'));
+  else if(b.id==='importBtn')$('#bkfile').click();
+  else if(b.tagName==='I'&&wid){openMark(wid,+b.closest('p').dataset.p,+b.dataset.i)}
+});
+app.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
+  if(id==='wordForm'){const v=$('#wordIn').value.trim();if(!v)return;const aid=route().slice(2),p=structuredClone(prog(aid));p.words.push(v);S.prog[aid]=p;$('#wordIn').value='';$('#wordIn').blur();commit()}
+  else if(id==='nameForm'){S.name=$('#nameIn').value.trim()||'孩子';$('#nameIn').blur();commit();toast('已保存')}
+  else if(id==='addForm'){const lines=$('#adX').value.split(/\n+/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return;
+    const paras=lines.map(t=>/^[一二三四五六七八九十]+$/.test(t)?{h:1,t}:{t});const a={id:'u'+Date.now().toString(36),title:$('#adT').value.trim(),author:$('#adA').value.trim(),paras,chars:countChars(paras),custom:1};
+    S.arts.push(a);rebuild();document.activeElement?.blur();save();location.hash='a-'+a.id;toast('已添加')}
+});
+
+$('#rChild').addEventListener('click',()=>{role='child';ls('ld-role',role);render()});
+$('#rParent').addEventListener('click',()=>{role='parent';ls('ld-role',role);render()});
+$('#homeBtn').addEventListener('click',()=>location.hash='home');
+
+function start(){rebuild();ready=true;$('#tabs').hidden=false;render()}
+(async()=>{
+  try{const st=await kvGet('state');if(st)Object.assign(S,st)}catch(e){toast('这个浏览器无法保存数据，请关闭无痕模式')}
+  try{navigator.storage?.persist?.()}catch(e){}
+  try{const r=await fetch('articles.json',{cache:'no-cache'});if(!r.ok)throw 0;A=await r.json();kvPut('base',A).catch(()=>{})}
+  catch(e){try{A=await kvGet('base')||[]}catch(x){A=[]}if(!A.length){app.innerHTML='<div class="wrap"><p>篇目载入失败：请确认 articles.json 和 index.html 在同一个文件夹，然后刷新。</p></div>';return}}
+  start();
+})();
+}
+</script>
+</body>
+</html>
