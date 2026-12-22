@@ -13,6 +13,18 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <script src="pinyin-pro.js" defer></script>
+<script>
+window.LD_FONTS={
+noto:{n:'思源宋体（默认）',css:['https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap'],f:'"Noto Serif SC"'},
+wenkai:{n:'霞鹜文楷（楷体）',css:['https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css','https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css'],f:'"LXGW WenKai"'},
+xiaowei:{n:'站酷小薇（雅致宋体）',css:['https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap'],f:'"ZCOOL XiaoWei"'},
+mashan:{n:'马善政（毛笔楷书）',css:['https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap'],f:'"Ma Shan Zheng"'},
+system:{n:'手机自带字体',css:[],f:''}};
+window.ldFont=function(k){var F=LD_FONTS[k]||LD_FONTS.noto,fb='"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif';
+document.documentElement.style.setProperty('--serif',(F.f?F.f+',':'')+fb);
+F.css.forEach(function(u){if(document.querySelector('link[data-f="'+u+'"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href=u;l.media='print';l.setAttribute('data-f',u);l.onload=function(){l.media='all'};document.head.appendChild(l)})};
+try{ldFont(localStorage.getItem('ld-font')||'noto')}catch(e){ldFont('noto')}
+</script>
 <style>
 :root{--ld0:#ffffff;--ld1:#1b2127;--ld2:#5d6873;--ld3:#1f3b4d;--ld4:#c8341a;--ld5:#f3f5f6;--ld6:#dfe4e8;--ld7:#fff4f1;--ld8:#fde5df;--ld9:#11734b;--ld10:#e2f5ea}
 @media (prefers-color-scheme:dark){:root{--ld0:#10161b;--ld1:#e6ebee;--ld2:#9aa7b2;--ld3:#8fc0d8;--ld4:#ff6d50;--ld5:#182127;--ld6:#2a353e;--ld7:#2a1b17;--ld8:#3a1f19;--ld9:#6fd3a2;--ld10:#15301f}}
@@ -409,6 +421,10 @@ function vSettings(){
   return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">设置</h2>
 <div class="panel"><h3>孩子的昵称</h3><form class="row" id="nameForm"><input id="nameIn" value="${esc(S.name)}" maxlength="20"><button class="btn ghost">保存</button></form>
 <p class="small">只显示昵称，不用真名。</p></div>
+<div class="panel"><h3>字体</h3>
+<select id="fontSel" style="font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px">${Object.entries(window.LD_FONTS||{}).map(([k,v])=>`<option value="${k}"${(ls('ld-font')||'noto')===k?' selected':''}>${v.n}</option>`).join('')}</select>
+<p style="font-family:var(--serif);font-size:20px;margin:10px 0 4px">一篇美文，分段练，整篇交。</p>
+<p class="small">字体从网上加载，第一次切换要等几秒。在中国境内可能连不上，会自动改用手机自带字体，不影响使用。</p></div>
 <div class="panel"><h3>云端同步</h3>
 <p class="small">接上云端后，录音和批改会自动同步，家长和孩子可以各用各的手机。</p>
 <form class="form" id="cloudForm"><label for="cUrl">云端地址（Cloudflare Worker 网址）</label><input id="cUrl" type="url" placeholder="https://langdu-api.xxxx.workers.dev" value="${esc(C.url)}" autocomplete="off">
@@ -738,6 +754,7 @@ app.addEventListener('click',e=>{
   else if(b.id==='importBtn')$('#bkfile').click();
   else if(b.tagName==='I'&&wid){openMark(wid,+b.closest('p').dataset.p,+b.dataset.i)}
 });
+app.addEventListener('change',e=>{if(e.target.id==='fontSel'){const k=e.target.value;ls('ld-font',k);window.ldFont?.(k);toast('已换成'+(window.LD_FONTS?.[k]?.n||''))}});
 app.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
   if(id==='wordForm'){const v=$('#wordIn').value.trim();if(!v)return;const aid=route().slice(2),p=structuredClone(prog(aid));p.words.push(v);S.prog[aid]=p;$('#wordIn').value='';$('#wordIn').blur();commit()}
   else if(id==='proofForm'){const aid=ui.proof,a=AM[aid],ch=[];
