@@ -16,12 +16,11 @@
 <script>
 window.LD_FONTS={
 noto:{n:'思源宋体（默认）',css:['https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap'],f:'"Noto Serif SC"'},
-wenkai:{n:'霞鹜文楷（楷体）',css:['https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css','https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css'],f:'"LXGW WenKai"'},
-xiaowei:{n:'站酷小薇（雅致宋体）',css:['https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap'],f:'"ZCOOL XiaoWei"'},
-mashan:{n:'马善政（毛笔楷书）',css:['https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap'],f:'"Ma Shan Zheng"'},
+wkscreen:{n:'霞鹜文楷 · 屏幕版（楷体）',css:['https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/lxgwwenkaigbscreen.css'],f:'"LXGW WenKai Screen"'},
+notosans:{n:'思源黑体',css:['https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap'],f:'"Noto Sans SC"'},
 system:{n:'手机自带字体',css:[],f:''}};
 window.ldFont=function(k){var F=LD_FONTS[k]||LD_FONTS.noto,fb='"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif';
-document.documentElement.style.setProperty('--serif',(F.f?F.f+',':'')+fb);
+document.documentElement.style.setProperty('--serif',(F.f?F.f+',':'')+fb);document.documentElement.setAttribute('data-font',LD_FONTS[k]?k:'noto');
 F.css.forEach(function(u){if(document.querySelector('link[data-f="'+u+'"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href=u;l.media='print';l.setAttribute('data-f',u);l.onload=function(){l.media='all'};document.head.appendChild(l)})};
 try{ldFont(localStorage.getItem('ld-font')||'noto')}catch(e){ldFont('noto')}
 </script>
@@ -55,6 +54,7 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);bo
 .panel h3{font-size:18px;margin-bottom:8px}
 .panel .btn.ghost{background:var(--bg)}
 .note{background:var(--ld7);border-radius:12px;padding:10px 14px;font-size:14px;margin:10px 0}
+html[data-font=wkscreen] *{font-synthesis:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -422,7 +422,7 @@ function vSettings(){
 <div class="panel"><h3>孩子的昵称</h3><form class="row" id="nameForm"><input id="nameIn" value="${esc(S.name)}" maxlength="20"><button class="btn ghost">保存</button></form>
 <p class="small">只显示昵称，不用真名。</p></div>
 <div class="panel"><h3>字体</h3>
-<select id="fontSel" style="font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px">${Object.entries(window.LD_FONTS||{}).map(([k,v])=>`<option value="${k}"${(ls('ld-font')||'noto')===k?' selected':''}>${v.n}</option>`).join('')}</select>
+<select id="fontSel" style="font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px">${Object.entries(window.LD_FONTS||{}).map(([k,v])=>`<option value="${k}"${((window.LD_FONTS||{})[ls('ld-font')]?ls('ld-font'):'noto')===k?' selected':''}>${v.n}</option>`).join('')}</select>
 <p style="font-family:var(--serif);font-size:20px;margin:10px 0 4px">一篇美文，分段练，整篇交。</p>
 <p class="small">字体从网上加载，第一次切换要等几秒。在中国境内可能连不上，会自动改用手机自带字体，不影响使用。</p></div>
 <div class="panel"><h3>云端同步</h3>
