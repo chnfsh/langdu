@@ -13,10 +13,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <script src="pinyin-pro.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161b);--ink:light-dark(#1b2127,#e6ebee);--mute:light-dark(#5d6873,#9aa7b2);--dai:light-dark(#1f3b4d,#8fc0d8);--daib:#1f3b4d;--zhu:light-dark(#c8341a,#ff6d50);--card:light-dark(#f3f5f6,#182127);--line:light-dark(#dfe4e8,#2a353e);--serif:"Noto Serif SC","Songti SC","STSong",serif}
+:root{--ld0:#ffffff;--ld1:#1b2127;--ld2:#5d6873;--ld3:#1f3b4d;--ld4:#c8341a;--ld5:#f3f5f6;--ld6:#dfe4e8;--ld7:#fff4f1;--ld8:#fde5df;--ld9:#11734b;--ld10:#e2f5ea}
+@media (prefers-color-scheme:dark){:root{--ld0:#10161b;--ld1:#e6ebee;--ld2:#9aa7b2;--ld3:#8fc0d8;--ld4:#ff6d50;--ld5:#182127;--ld6:#2a353e;--ld7:#2a1b17;--ld8:#3a1f19;--ld9:#6fd3a2;--ld10:#15301f}}
+:root{color-scheme:light dark;--bg:var(--ld0);--ink:var(--ld1);--mute:var(--ld2);--dai:var(--ld3);--daib:#1f3b4d;--zhu:var(--ld4);--card:var(--ld5);--line:var(--ld6);--serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","Noto Serif SC","SimSun",serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:var(--serif);line-height:1.15;margin:0}
@@ -42,7 +42,7 @@ input,textarea{font:inherit;font-size:16px;color:inherit;background:var(--bg);bo
 .panel{background:var(--card);border-radius:16px;padding:14px 16px;margin:12px 0}
 .panel h3{font-size:18px;margin-bottom:8px}
 .panel .btn.ghost{background:var(--bg)}
-.note{background:light-dark(#fff4f1,#2a1b17);border-radius:12px;padding:10px 14px;font-size:14px;margin:10px 0}
+.note{background:var(--ld7);border-radius:12px;padding:10px 14px;font-size:14px;margin:10px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -102,8 +102,8 @@ u.mk{text-decoration:none;border-bottom:3px solid var(--zhu)}
 .log{display:grid;gap:10px;margin:12px 0 24px}
 .log>div{background:var(--card);border-radius:14px;padding:12px 14px}
 .log .df{font-family:var(--serif);font-size:17px;line-height:1.9;margin-top:6px}
-.df del{color:var(--zhu);text-decoration:line-through 2px;background:light-dark(#fde5df,#3a1f19)}
-.df ins{color:light-dark(#11734b,#6fd3a2);text-decoration:none;border-bottom:2px solid currentColor;background:light-dark(#e2f5ea,#15301f)}
+.df del{color:var(--zhu);text-decoration:line-through 2px;background:var(--ld8)}
+.df ins{color:var(--ld9);text-decoration:none;border-bottom:2px solid currentColor;background:var(--ld10)}
 .method{margin:28px 0 24px;border-top:1px solid var(--line);padding-top:14px;color:var(--mute);font-size:14px}
 .method ol{margin:6px 0 0;padding-inline-start:1.4em}
 </style>
