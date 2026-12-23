@@ -72,7 +72,7 @@ html[data-font=wkscreen] *{font-synthesis:none}
 </style>
 <header id="bar"><div class="wrap">
 <button id="backBtn" hidden aria-label="返回">‹ 返回</button><h1><button id="homeBtn">朗读美文</button></h1>
-<div class="seg" role="group" aria-label="身份"><button id="rChild">孩子</button><button id="rParent">家长</button></div>
+<div class="seg" role="group" aria-label="身份" id="roleSeg"></div>
 </div></header>
 
 <style>
@@ -154,7 +154,39 @@ audio{width:100%;margin:8px 0}
 </style>
 
 <style>
-#tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.calh{display:flex;align-items:center;gap:8px;margin:18px 0 8px}
+.calh h2{flex:1;font-size:26px;text-align:center}
+.calh button{width:44px;border-radius:12px;background:var(--card);font-size:20px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chips button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);font-size:14px}
+.chips button[aria-pressed=true]{background:var(--dai);color:var(--bg);font-weight:700}
+.months{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.months button{flex:none;min-height:34px;padding:0 10px;border-radius:10px;background:var(--card);font-size:13px}
+.months button[aria-pressed=true]{background:var(--zhu);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0 10px}
+.grid .wd{text-align:center;font-size:12px;color:var(--mute);padding:2px 0}
+.grid button{min-height:50px;border-radius:10px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:5px 0 4px;gap:3px;font-size:15px;font-variant-numeric:tabular-nums}
+.grid button.today{outline:2px solid var(--zhu);outline-offset:-2px}
+.grid button[aria-pressed=true]{background:var(--dai);color:var(--bg)}
+.grid button:disabled{background:transparent;opacity:1}
+.grid .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin:0}
+.grid .dots i{width:7px;height:7px;border-radius:50%}
+.grid .dots i.r{background:transparent!important;border:2px solid}
+.ci{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border-radius:14px;padding:10px 12px;text-align:start;width:100%;color:inherit;text-decoration:none}
+.ci .cd{font-size:13px;color:var(--mute);min-width:5.2em;padding-top:3px;font-variant-numeric:tabular-nums}
+.ci .ct{font-size:16px;line-height:1.55}
+.kb{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:1px 8px;margin-inline-end:4px;vertical-align:2px}
+.kb.read{background:var(--bg)!important;color:var(--ink);border:1px solid var(--line)}
+.star{color:#e7b416}
+.yr{font:900 24px/1.2 var(--serif);color:var(--dai);margin:22px 0 6px}
+.mo{font-size:14px;color:var(--mute);margin:12px 0 6px;font-weight:700}
+.clist{display:grid;gap:8px}
+.kids{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.kids label{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:6px 14px;font-size:15px;color:var(--ink);margin:0}
+.kids input{width:auto}
+</style>
+<style>
+#tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
 #tabs a{display:grid;place-items:center;min-height:60px;text-decoration:none;color:var(--mute);font-size:15px;font-weight:600}
 #tabs a[aria-current=page]{color:var(--zhu)}
 #tabs a b{display:block;height:3px;width:28px;border-radius:2px;margin:0 auto 4px}
@@ -163,6 +195,7 @@ audio{width:100%;margin:8px 0}
 <nav id="tabs" aria-label="主导航" hidden>
 <a href="#home" data-t="home"><span><b></b>篇目</span></a>
 <a href="#works" data-t="works"><span><b></b>作品</span></a>
+<a href="#cal" data-t="cal"><span><b></b>日历</span></a>
 <a href="#mistakes" data-t="mistakes"><span><b></b>生字</span></a>
 <a href="#settings" data-t="settings"><span><b></b>设置</span></a>
 </nav>
@@ -237,12 +270,15 @@ const DIMS=['准确','流利','感情','节奏'];
 const STEPS=['修改错别字','断句及校正标点','正确划分段落','熟练诵读并录音','听写好词好句'];
 const STATUS={submitted:['待批改','wait'],reviewed:['已批改','done'],final:['定稿','final']};
 let A=[],AM={};
-const S={works:{},prog:{},conq:[],arts:[],name:'孩子',edits:{},words:[],pyfix:{}};
+const S={works:{},prog:{},conq:[],arts:[],name:'孩子',edits:{},words:[],pyfix:{},recs:{},kids:[{id:'xiong',n:'熊',c:'#2f6fd6'},{id:'xi',n:'溪',c:'#d2486e'}]};
 let dirty=false,ready=false;
 const ui={ver:{}};
 const blobURL={};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 let role=ls('ld-role')||'parent';
+const kidOf=id=>S.kids.find(k=>k.id===id);
+const byName=()=>role==='parent'?'家长':(kidOf(role)?.n||'孩子');
+const kidByName=n=>S.kids.find(k=>k.n===n)?.id||null;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const mb=n=>(n/1048576).toFixed(1)+'MB';
@@ -279,7 +315,7 @@ function idxMap(ops){const m=[];let oi=0,ni=0;for(const [t] of ops){if(t==='=')m
 function diffHTML(ops){const g=[];for(const [t,c] of ops){const l=g.at(-1);if(l&&l[0]===t)l[1]+=c;else g.push([t,c])}
   return g.map(([t,c],k)=>{if(t==='-')return `<del>${esc(c)}</del>`;if(t==='+')return `<ins>${esc(c)}</ins>`;const a=chars(c);
     if(a.length<=30)return esc(c);const head=k>0?a.slice(0,14).join(''):'',tail=k<g.length-1?a.slice(-14).join(''):'';return esc(head)+'…'+esc(tail)}).join('')}
-function saveProof(aid,changes,note){const e=S.edits[aid]??={paras:{},log:[]};const at=today(),by=role==='child'?S.name:'家长';
+function saveProof(aid,changes,note){const e=S.edits[aid]??={paras:{},log:[]};const at=today(),by=byName();
   for(const c of changes){e.paras[c.p]=c.after;e.log.push({at,by,p:c.p,before:c.before,after:c.after,note});const map=idxMap(diff(c.before,c.after));
     for(const w of Object.values(S.works))if(w.aid===aid)for(const r of Object.values(w.reviews||{}))r.marks=(r.marks||[]).filter(m=>{if(m.p!==c.p)return true;const ni=map[m.i];if(ni==null||ni<0)return false;m.i=ni;return true})}
   rebuild();commit()}
@@ -419,8 +455,8 @@ ${done.length?`<h3 class="sec">已攻克 · ${done.length}</h3><div class="mis">
 
 function vSettings(){
   return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">设置</h2>
-<div class="panel"><h3>孩子的昵称</h3><form class="row" id="nameForm"><input id="nameIn" value="${esc(S.name)}" maxlength="20"><button class="btn ghost">保存</button></form>
-<p class="small">只显示昵称，不用真名。</p></div>
+<div class="panel"><h3>孩子的代号</h3><form class="form" id="nameForm">${S.kids.map(k=>`<label for="nm-${k.id}">${esc(k.id)}</label><input id="nm-${k.id}" value="${esc(k.n)}" maxlength="10">`).join('')}<button class="btn ghost">保存</button></form>
+<p class="small">作品、日历里都只显示代号。</p></div>
 <div class="panel"><h3>字体</h3>
 <select id="fontSel" style="font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px">${Object.entries(window.LD_FONTS||{}).map(([k,v])=>`<option value="${k}"${((window.LD_FONTS||{})[ls('ld-font')]?ls('ld-font'):'noto')===k?' selected':''}>${v.n}</option>`).join('')}</select>
 <p style="font-family:var(--serif);font-size:20px;margin:10px 0 4px">一篇美文，分段练，整篇交。</p>
@@ -447,16 +483,110 @@ function vAdd(){
 <button class="btn zhu">添加</button></form><p class="small">新加的篇目只存在这台设备上。</p></div>`;
 }
 
+
+/* ---------- calendar ---------- */
+function pd(raw){const r=String(raw||'').trim();if(!r)return {p:0,raw:''};
+  const m=r.match(/^(\d{4})(?:\s*[.\-/年]\s*(\d{1,2}))?(?:\s*[.\-/月]\s*(\d{1,2}))?/);if(!m)return {p:0,raw:r};
+  const y=+m[1],mo=m[2]&&+m[2]<=12?+m[2]:0,d=mo&&m[3]&&+m[3]<=31?+m[3]:0;return {y,m:mo,d,p:d?3:mo?2:1,raw:r}}
+const dkey=d=>d.p?d.y*10000+(d.m||0)*100+(d.d||0):0;
+const fnv=t=>{let h=2166136261;for(const c of t){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
+ui.cal={y:new Date().getFullYear(),m:new Date().getMonth()+1,sel:0,mode:'month',kid:'all'};
+function calItems(){
+  const out=[],f=ui.cal.kid;
+  for(const r of Object.values(S.recs||{}))out.push({t:'rec',id:r.id,kids:r.kids||[],date:r.date||{p:0},text:r.text,star:r.star});
+  for(const w of works())for(const v of w.versions){const m=String(v.at||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)continue;
+    const kid=w.kid||kidByName(w.by),a=AM[w.aid];out.push({t:'read',kids:kid?[kid]:[],date:{y:+m[1],m:+m[2],d:+m[3],p:3,raw:''},text:'《'+a.title+'》'+segName(w,a)+' · 第 '+v.n+' 版',href:'#w-'+w.id})}
+  return out.filter(x=>f==='all'||x.kids.includes(f)).sort((a,b)=>dkey(a.date)-dkey(b.date));
+}
+function kidBadges(ks,read){return ks.map(k=>{const o=kidOf(k);return o?`<span class="kb" style="background:${o.c}">${esc(o.n)}</span>`:''}).join('')+(read?'<span class="kb read">朗读</span>':'')}
+function dLabel(d){if(!d.p)return '未注明';if(d.raw)return d.raw;return d.y+'.'+d.m+'.'+d.d}
+function ciHTML(x){const inner=`<span class="cd">${esc(dLabel(x.date))}</span><span class="ct">${kidBadges(x.kids,x.t==='read')}${x.star?'<span class="star">☆</span> ':''}${esc(x.text)}</span>`;
+  return x.t==='read'?`<a class="ci" href="${x.href}">${inner}</a>`:`<button class="ci" data-rid="${esc(x.id)}">${inner}</button>`}
+function vCal(){
+  if(!cloudOn())return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">日历</h2><div class="panel"><h3>需要登录家庭账户</h3><p>成长记录只存在家庭云端，连上云端（设置 → 云端同步）后才能看到。</p><div class="acts"><a class="btn zhu" href="#settings" style="display:inline-grid;place-items:center;text-decoration:none">去连接</a></div></div></div>`;
+  const c=ui.cal,all=calItems();
+  const kidChips=`<div class="chips">${[['all','全部'],...S.kids.map(k=>[k.id,k.n])].map(([id,n])=>`<button data-ckid="${esc(id)}" aria-pressed="${c.kid===id}">${esc(n)}</button>`).join('')}<span style="flex:1"></span>${[['month','月历'],['line','时间线']].map(([m,n])=>`<button data-cmode="${m}" aria-pressed="${c.mode===m}">${n}</button>`).join('')}</div>`;
+  const tools=`<div class="acts"><button class="btn zhu" id="recAdd">＋ 记一笔</button>${role==='parent'?'<button class="btn ghost" id="recImp">导入成长记录</button>':''}</div>`;
+  if(c.mode==='line'){
+    const by={};for(const x of all){const y=x.date.p?x.date.y:'未注明日期';(by[y]??=[]).push(x)}
+    const ys=Object.keys(by).sort((a,b)=>(b==='未注明日期')-(a==='未注明日期')||b-a);
+    return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">成长时间线</h2>${kidChips}${tools}
+${ys.map(y=>{const list=by[y].slice().reverse();const ms={};for(const x of list){const k=x.date.p>=2?x.date.m+' 月':'全年';(ms[k]??=[]).push(x)}
+  return `<div class="yr">${esc(y)}${y==='未注明日期'?'':' 年'} <span class="small">${list.length} 条</span></div>${Object.entries(ms).map(([m,xs])=>`${y==='未注明日期'?'':`<div class="mo">${esc(m)}</div>`}<div class="clist">${xs.map(ciHTML).join('')}</div>`).join('')}`}).join('')||'<p class="small">还没有记录。</p>'}</div>`;
+  }
+  const cnt={};for(const x of all)if(x.date.p>=2){const k=x.date.y*100+x.date.m;cnt[k]=(cnt[k]||0)+1}
+  const months=Object.keys(cnt).map(Number).sort((a,b)=>b-a);
+  const inM=all.filter(x=>x.date.p>=2&&x.date.y===c.y&&x.date.m===c.m);
+  const days={};for(const x of inM)if(x.date.p===3)(days[x.date.d]??=[]).push(x);
+  const first=new Date(c.y,c.m-1,1).getDay(),n=new Date(c.y,c.m,0).getDate(),t=new Date(),isT=d=>t.getFullYear()===c.y&&t.getMonth()+1===c.m&&t.getDate()===d;
+  const dots=xs=>`<span class="dots">${xs.slice(0,6).map(x=>{const k=kidOf(x.kids[0]);return `<i class="${x.t==='read'?'r':''}" style="background:${k?k.c:'var(--mute)'};border-color:${k?k.c:'var(--mute)'}"></i>`}).join('')}</span>`;
+  let cells='日一二三四五六'.split('').map(d=>`<div class="wd">${d}</div>`).join('');
+  for(let i=0;i<first;i++)cells+='<button disabled aria-hidden="true"></button>';
+  for(let d=1;d<=n;d++)cells+=`<button data-day="${d}" class="${isT(d)?'today':''}" aria-pressed="${c.sel===d}" aria-label="${c.m}月${d}日${days[d]?'，'+days[d].length+'条':''}">${d}${days[d]?dots(days[d]):''}</button>`;
+  const shown=c.sel?(days[c.sel]||[]):inM;
+  const monthOnly=inM.filter(x=>x.date.p===2);
+  return `<div class="wrap"><div class="calh"><button id="calPrev" aria-label="上个月">‹</button><h2>${c.y} 年 ${c.m} 月</h2><button id="calNext" aria-label="下个月">›</button></div>
+${kidChips}
+${months.length?`<div class="months" aria-label="有记录的月份">${months.map(k=>`<button data-ym="${k}" aria-pressed="${k===c.y*100+c.m}">${Math.floor(k/100)}.${k%100} · ${cnt[k]}</button>`).join('')}</div>`:''}
+<div class="grid">${cells}</div>
+<div class="legend">${S.kids.map(k=>`<span style="--c:${k.c}">${esc(k.n)}</span>`).join('')}<span>空心圆 = 朗读</span></div>
+${tools}
+<h3 class="sec">${c.sel?c.m+' 月 '+c.sel+' 日':'本月全部'} · ${shown.length} 条</h3><div class="clist">${shown.slice().reverse().map(ciHTML).join('')||'<p class="small">这一天没有记录。</p>'}</div>
+${!c.sel&&monthOnly.length?'<p class="small">「'+monthOnly.length+' 条只写了月份，没有具体日期，已列在上面。」</p>':''}
+</div>`;
+}
+function openRec(id){
+  const r=id?S.recs[id]:null;if(id&&!r)return;
+  if(r&&role!=='parent'){sheet(`<h3>${kidBadges(r.kids)}${esc(dLabel(r.date))}</h3><p style="font-size:17px">${r.star?'<span class="star">☆</span> ':''}${esc(r.text)}</p><button class="btn" data-close>知道了</button>`);return}
+  const def=r?.kids||(role!=='parent'?[role]:[]);
+  sheet(`<h3>${r?'编辑记录':'记一笔'}</h3>
+<div class="kids">${S.kids.map(k=>`<label><input type="checkbox" class="rk" value="${esc(k.id)}"${def.includes(k.id)?' checked':''}>${esc(k.n)}</label>`).join('')}</div>
+<label for="rDate">日期（可以只写年或年月，例如 2022.8.16、2022.8、2022）</label><input id="rDate" value="${esc(r?r.date.raw||dLabel(r.date):today().replace(/-0?/g,'.'))}">
+<label for="rText">内容</label><textarea id="rText" rows="4" placeholder="例如：羽毛球接了 50 下">${esc(r?.text||'')}</textarea>
+<div class="kids"><label><input type="checkbox" id="rStar"${r?.star?' checked':''}>☆ 值得纪念</label></div>
+<div class="acts"><button class="btn zhu" id="rSave" data-id="${esc(id||'')}">保存</button>${r?'<button class="btn ghost" id="rDel" data-id="'+esc(id)+'">删除</button>':''}<button class="btn ghost" data-close>取消</button></div>`);
+}
+function saveRec(id){
+  const kids=[...document.querySelectorAll('.rk:checked')].map(x=>x.value),text=$('#rText').value.trim(),date=pd($('#rDate').value);
+  if(!kids.length){toast('请选择是哪个孩子');return}if(!text){toast('请写内容');return}
+  const old=id?S.recs[id]:null,rid=id||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  S.recs[rid]={id:rid,kids,date,text,star:$('#rStar').checked,ts:old?.ts||Date.now(),by:byName()};
+  closeSheet();if(date.p>=2){ui.cal.y=date.y;ui.cal.m=date.m;ui.cal.sel=date.p===3?date.d:0}commit();toast('已保存');
+}
+function parseTable(txt){
+  const res={add:[],dup:0,bad:[]},map={};for(const k of S.kids){map[k.id.toLowerCase()]=k.id;map[k.n]=k.id}
+  for(const line of txt.split(/\r?\n/)){if(!line.trim())continue;let cols=line.split('\t');if(cols.length<3)cols=line.split(/\s{2,}/);
+    cols=cols.map(c=>c.trim());if(cols.length<3||/^姓名/.test(cols[0])){if(!/^姓名/.test(cols[0]))res.bad.push(line);continue}
+    const names=cols[0].split(/[、,，/&和\s]+/).filter(Boolean),kids=[...new Set(names.map(n=>map[n.toLowerCase()]||map[n]).filter(Boolean))];
+    if(!kids.length||kids.length!==names.length){res.bad.push(line);continue}
+    let text=cols.slice(2).join(' ').trim();const star=/[☆★]/.test(text);text=text.replace(/[☆★]/g,'').trim();
+    const date=pd(cols[1]),id='r'+fnv(kids.join(',')+'|'+cols[1]+'|'+text);
+    if(S.recs[id]||res.add.some(x=>x.id===id)){res.dup++;continue}
+    res.add.push({id,kids,date,text,star,ts:Date.now(),by:'导入'})}
+  return res;
+}
+function openImport(){sheet(`<h3>导入成长记录</h3><p class="small">从表格里复制三列（姓名、时间、项目），直接粘贴到下面。姓名可以写 Xiong / Xi，也可以写熊 / 溪；两个人一起的写「Xi、Xiong」。重复导入不会产生重复记录。</p>
+<textarea id="impText" rows="10" placeholder="姓名	时间	项目"></textarea><p class="small" id="impMsg"></p>
+<div class="acts"><button class="btn ghost" id="impCheck">检查</button><button class="btn zhu" id="impGo">导入</button><button class="btn ghost" data-close>取消</button></div>`)}
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='rSave')saveRec(b.dataset.id||null);
+  else if(b.id==='rDel'){const id=b.dataset.id;closeSheet();confirmSheet('删除这条记录？','删除后不能恢复。','删除',()=>{delete S.recs[id];commit();toast('已删除')})}
+  else if(b.id==='impCheck'||b.id==='impGo'){const r=parseTable($('#impText').value),k={};for(const x of r.add)for(const id of x.kids)k[id]=(k[id]||0)+1;
+    const msg=`识别到 ${r.add.length} 条新记录（${S.kids.map(x=>x.n+' '+(k[x.id]||0)+' 条').join('，')}）${r.dup?'，'+r.dup+' 条已经有了':''}${r.bad.length?'，'+r.bad.length+' 行看不懂：'+r.bad.slice(0,2).map(l=>l.slice(0,20)).join(' / '):''}`;
+    if(b.id==='impCheck'||!r.add.length){$('#impMsg').textContent=msg;return}
+    for(const x of r.add)S.recs[x.id]=x;closeSheet();ui.cal.mode='line';commit();toast('已导入 '+r.add.length+' 条')}
+});
+
 function route(){return decodeURIComponent(location.hash.slice(1))||'home'}
 function render(){
   if(!ready)return;
   const ae=document.activeElement;if(ae&&app.contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)){dirty=true;return}
   dirty=false;const r=route();
-  app.innerHTML=r.startsWith('log-')?vLog(r.slice(4)):r==='works'?vWorks():r==='mistakes'?vMistakes():r==='settings'?vSettings():r==='add'?vAdd():r.startsWith('a-')?vArticle(r.slice(2)):r.startsWith('w-')?vWork(r.slice(2)):vHome();
+  app.innerHTML=r==='cal'?vCal():r.startsWith('log-')?vLog(r.slice(4)):r==='works'?vWorks():r==='mistakes'?vMistakes():r==='settings'?vSettings():r==='add'?vAdd():r.startsWith('a-')?vArticle(r.slice(2)):r.startsWith('w-')?vWork(r.slice(2)):vHome();
   const tab=r.startsWith('w-')?'works':r.startsWith('a-')||r.startsWith('log-')||r==='add'?'home':r;
   $('#backBtn').hidden=!(r.startsWith('a-')||r.startsWith('w-')||r.startsWith('log-')||r==='add');
   document.querySelectorAll('#tabs a').forEach(x=>x.dataset.t===tab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
-  $('#rChild').setAttribute('aria-pressed',role==='child');$('#rParent').setAttribute('aria-pressed',role==='parent');
+  $('#roleSeg').innerHTML=[...S.kids.map(k=>[k.id,k.n]),['parent','家长']].map(([id,n])=>`<button data-role="${esc(id)}" aria-pressed="${role===id}">${esc(n)}</button>`).join('');
   hydrate();
   if(r==='settings')showUsage();
 }
@@ -593,7 +723,7 @@ async function recSave(){
   const r=R.res,c=R.ctx,f=r.blob||r.orig,k='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   try{await blobPut(k,f)}catch(e){toast('保存失败：手机存储空间可能不足');return}
   let w=c.wid?getWork(c.wid):null;
-  if(!w){w={id:'w'+Date.now().toString(36),aid:c.aid,seg:c.seg,by:role==='child'?S.name:'家长',status:'submitted',featured:false,versions:[],reviews:{},ct:Date.now()};S.works[w.id]=w}
+  if(!w){w={id:'w'+Date.now().toString(36),aid:c.aid,seg:c.seg,kid:role==='parent'?null:role,by:byName(),status:'submitted',featured:false,versions:[],reviews:{},ct:Date.now()};S.works[w.id]=w}
   const v={n:(w.versions.at(-1)?.n||0)+1,local:k,at:today(),dur:Math.round(r.dur),size:f.size,gain:r.blob?Math.round(r.gain):null};
   w.versions.push(v);if(w.status!=='final')w.status='submitted';ui.ver[w.id]=v.n;
   if(c.seg<0){const p=structuredClone(prog(c.aid));p.s[3]=1;S.prog[c.aid]=p}
@@ -649,7 +779,7 @@ ${ctx?`<p class="small">出自《${esc(a.title)}》：${esc(ctx)}</p>`:''}
 <p class="small">汉典（zdic.net）是常用的在线字典，但不是《新华字典》官方版本。最权威的是商务印书馆的《新华字典》App。</p>`);
 }
 function saveWord(){
-  const x=wordCtx,py=$('#wPy').value.trim(),mean=$('#wMean').value.trim(),by=role==='child'?S.name:'家长';
+  const x=wordCtx,py=$('#wPy').value.trim(),mean=$('#wMean').value.trim(),by=byName();
   let w=S.words.find(v=>v.w===x.w);
   if(!w){w={id:'d'+Date.now().toString(36),w:x.w,py,mean,src:[],at:today(),ts:Date.now(),by,done:false};S.words.push(w)}else{w.py=py;w.mean=mean}
   if(x.src&&!w.src.some(s=>s.aid===x.src.aid&&s.ctx===x.src.ctx))w.src.push(x.src);
@@ -671,7 +801,7 @@ async function api(method,path,body,ct,cfg=C){
 function docsOf(){const d={};
   for(const [k,v] of Object.entries(S.works))d['works/'+k]=v;for(const [k,v] of Object.entries(S.prog))d['prog/'+k]=v;
   for(const [k,v] of Object.entries(S.edits||{}))d['edits/'+k]=v;for(const w of S.words)d['words/'+w.id]=w;for(const a of S.arts)d['arts/'+a.id]=a;
-  d['meta/conq']={keys:S.conq};d['meta/pyfix']=S.pyfix||{};d['meta/name']={name:S.name};
+  d['meta/conq']={keys:S.conq};d['meta/pyfix']=S.pyfix||{};d['meta/kids']={kids:S.kids};for(const [k,v] of Object.entries(S.recs||{}))d['rec/'+k]=v;
   const o={};for(const k in d)o[k]=JSON.stringify(d[k]);return o}
 function applyDoc(col,id,v){
   const arr=(list,o)=>{const i=list.findIndex(x=>x.id===id);if(o==null){if(i>=0)list.splice(i,1)}else if(i>=0)list[i]=o;else list.push(o)};
@@ -679,7 +809,8 @@ function applyDoc(col,id,v){
   else if(col==='prog'){if(v==null)delete S.prog[id];else S.prog[id]=v}
   else if(col==='edits'){if(v==null)delete S.edits[id];else S.edits[id]=v}
   else if(col==='words')arr(S.words,v);else if(col==='arts')arr(S.arts,v);
-  else if(col==='meta'&&v){if(id==='conq')S.conq=v.keys||[];else if(id==='pyfix')S.pyfix=v;else if(id==='name')S.name=v.name||S.name}
+  else if(col==='meta'&&v){if(id==='conq')S.conq=v.keys||[];else if(id==='pyfix')S.pyfix=v;else if(id==='kids'&&v.kids?.length)S.kids=v.kids}
+  else if(col==='rec'){if(v==null)delete S.recs[id];else S.recs[id]=v}
 }
 let syncing=false,syncAgain=false,syncT=0,syncMsg='';
 function syncSoon(){if(cloudOn()){clearTimeout(syncT);syncT=setTimeout(sync,1500)}}
@@ -723,7 +854,7 @@ $('#bkfile').addEventListener('change',async()=>{const f=$('#bkfile').files[0];$
   try{const j=JSON.parse(await f.text());if(j.format!=='langdu-backup')throw 0;
     for(const b of j.blobs||[])await blobPut(b.k,new Blob([unb64(b.d)],{type:b.type||'audio/mpeg'}));
     const s=j.state||{};Object.assign(S.works,s.works||{});Object.assign(S.prog,s.prog||{});S.conq=[...new Set([...S.conq,...(s.conq||[])])];
-    for(const a of s.arts||[])if(!S.arts.some(x=>x.id===a.id))S.arts.push(a);for(const w of s.words||[])if(!S.words.some(x=>x.w===w.w))S.words.push(w);Object.assign(S.pyfix,s.pyfix||{});Object.assign(S.edits,s.edits||{});rebuild();commit();toast('已导入 '+Object.keys(s.works||{}).length+' 件作品')}
+    for(const a of s.arts||[])if(!S.arts.some(x=>x.id===a.id))S.arts.push(a);for(const w of s.words||[])if(!S.words.some(x=>x.w===w.w))S.words.push(w);Object.assign(S.pyfix,s.pyfix||{});Object.assign(S.edits,s.edits||{});if(cloudOn())Object.assign(S.recs,s.recs||{});rebuild();commit();toast('已导入 '+Object.keys(s.works||{}).length+' 件作品')}
   catch(e){toast('这不是朗读美文的备份文件')}});
 
 /* ---------- clicks ---------- */
@@ -749,7 +880,15 @@ app.addEventListener('click',e=>{
   else if(b.dataset.wdone){const w=S.words.find(x=>x.id===b.dataset.wdone);if(w){w.done=!w.done;commit()}}
   else if(b.dataset.wdel){const w=S.words.find(x=>x.id===b.dataset.wdel);if(w)confirmSheet('删除「'+w.w+'」？','会从生字本里删除这个词。','删除',()=>{S.words=S.words.filter(x=>x!==w);commit()})}
   else if(b.id==='syncBtn')sync();
-  else if(b.id==='cOff')confirmSheet('断开云端？','这台设备不再同步。已经在云端的数据不会删除，以后可以重新连接。','断开',async()=>{C={url:'',code:'',cursor:0,shadow:{},last:0};await kvPut('cloud',C);render();toast('已断开')});
+  else if(b.id==='cOff')confirmSheet('断开云端？','这台设备不再同步，成长记录也会从这台设备上清除。云端的数据不会删除，以后可以重新连接。','断开',async()=>{C={url:'',code:'',cursor:0,shadow:{},last:0};await kvPut('cloud',C);S.recs={};save();render();toast('已断开，这台设备上的成长记录已清除')});
+  else if(b.dataset.ckid){ui.cal.kid=b.dataset.ckid;render()}
+  else if(b.dataset.cmode){ui.cal.mode=b.dataset.cmode;render()}
+  else if(b.dataset.ym){const k=+b.dataset.ym;ui.cal.y=Math.floor(k/100);ui.cal.m=k%100;ui.cal.sel=0;render()}
+  else if(b.dataset.day){const d=+b.dataset.day;ui.cal.sel=ui.cal.sel===d?0:d;render()}
+  else if(b.id==='calPrev'||b.id==='calNext'){const c=ui.cal,d=new Date(c.y,c.m-1+(b.id==='calNext'?1:-1),1);c.y=d.getFullYear();c.m=d.getMonth()+1;c.sel=0;render()}
+  else if(b.id==='recAdd')openRec(null);
+  else if(b.id==='recImp')openImport();
+  else if(b.dataset.rid)openRec(b.dataset.rid);
   else if(b.id==='exportBtn')exportAll().catch(()=>toast('导出失败'));
   else if(b.id==='importBtn')$('#bkfile').click();
   else if(b.tagName==='I'&&wid){openMark(wid,+b.closest('p').dataset.p,+b.dataset.i)}
@@ -766,17 +905,16 @@ app.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
     setSync('正在连接…');
     try{await api('GET','/api/check',null,null,{url,code})}catch(err){setSync(err.status===401?'家庭口令不对':'连不上这个地址，请检查网址（'+err.message+'）');return}
     const same=url===C.url;C={url,code,cursor:same?C.cursor:0,shadow:same?C.shadow:{},last:0};await kvPut('cloud',C);render();toast('已连接，开始同步');sync()}
-  else if(id==='nameForm'){S.name=$('#nameIn').value.trim()||'孩子';$('#nameIn').blur();commit();toast('已保存')}
+  else if(id==='nameForm'){S.kids=S.kids.map(k=>({...k,n:$('#nm-'+k.id).value.trim()||k.n}));document.activeElement?.blur();commit();toast('已保存')}
   else if(id==='addForm'){const lines=$('#adX').value.split(/\n+/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return;
     const paras=lines.map(t=>/^[一二三四五六七八九十]+$/.test(t)?{h:1,t}:{t});const a={id:'u'+Date.now().toString(36),title:$('#adT').value.trim(),author:$('#adA').value.trim(),paras,chars:countChars(paras),custom:1};
     S.arts.push(a);rebuild();document.activeElement?.blur();save();location.hash='a-'+a.id;toast('已添加')}
 });
 
-$('#rChild').addEventListener('click',()=>{role='child';ls('ld-role',role);render()});
-$('#rParent').addEventListener('click',()=>{role='parent';ls('ld-role',role);render()});
+$('#roleSeg').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(!b)return;role=b.dataset.role;ls('ld-role',role);render()});
 $('#homeBtn').addEventListener('click',()=>location.hash='home');
 
-function start(){rebuild();ready=true;$('#tabs').hidden=false;render()}
+function start(){if(role!=='parent'&&!kidOf(role)){role=S.kids[0].id;ls('ld-role',role)}rebuild();ready=true;$('#tabs').hidden=false;render()}
 (async()=>{
   try{const st=await kvGet('state');if(st)Object.assign(S,st)}catch(e){toast('这个浏览器无法保存数据，请关闭无痕模式')}
   try{navigator.storage?.persist?.()}catch(e){}
