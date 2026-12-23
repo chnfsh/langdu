@@ -160,9 +160,12 @@ audio{width:100%;margin:8px 0}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .chips button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);font-size:14px}
 .chips button[aria-pressed=true]{background:var(--dai);color:var(--bg);font-weight:700}
-.months{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
-.months button{flex:none;min-height:34px;padding:0 10px;border-radius:10px;background:var(--card);font-size:13px}
-.months button[aria-pressed=true]{background:var(--zhu);color:#fff}
+.mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:4px 0 8px}
+.mgrid button{min-height:44px;border-radius:10px;background:var(--card);font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;gap:2px}
+.mgrid button small{font-size:11px;color:var(--zhu);font-weight:700}
+.mgrid button.empty{color:var(--mute);opacity:.6}
+.mgrid button[aria-pressed=true]{background:var(--zhu);color:#fff;opacity:1}
+.mgrid button[aria-pressed=true] small{color:#fff}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0 10px}
 .grid .wd{text-align:center;font-size:12px;color:var(--mute);padding:2px 0}
 .grid button{min-height:50px;border-radius:10px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:5px 0 4px;gap:3px;font-size:15px;font-variant-numeric:tabular-nums}
@@ -490,7 +493,7 @@ function pd(raw){const r=String(raw||'').trim();if(!r)return {p:0,raw:''};
   const y=+m[1],mo=m[2]&&+m[2]<=12?+m[2]:0,d=mo&&m[3]&&+m[3]<=31?+m[3]:0;return {y,m:mo,d,p:d?3:mo?2:1,raw:r}}
 const dkey=d=>d.p?d.y*10000+(d.m||0)*100+(d.d||0):0;
 const fnv=t=>{let h=2166136261;for(const c of t){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
-ui.cal={y:new Date().getFullYear(),m:new Date().getMonth()+1,sel:0,mode:'month',kid:'all'};
+ui.cal={y:new Date().getFullYear(),m:new Date().getMonth()+1,sel:0,mode:ls('ld-calmode')||'month',kid:'all',moved:false};
 function calItems(){
   const out=[],f=ui.cal.kid;
   for(const r of Object.values(S.recs||{}))out.push({t:'rec',id:r.id,kids:r.kids||[],date:r.date||{p:0},text:r.text,star:r.star});
@@ -515,7 +518,8 @@ ${ys.map(y=>{const list=by[y].slice().reverse();const ms={};for(const x of list)
   return `<div class="yr">${esc(y)}${y==='未注明日期'?'':' 年'} <span class="small">${list.length} 条</span></div>${Object.entries(ms).map(([m,xs])=>`${y==='未注明日期'?'':`<div class="mo">${esc(m)}</div>`}<div class="clist">${xs.map(ciHTML).join('')}</div>`).join('')}`}).join('')||'<p class="small">还没有记录。</p>'}</div>`;
   }
   const cnt={};for(const x of all)if(x.date.p>=2){const k=x.date.y*100+x.date.m;cnt[k]=(cnt[k]||0)+1}
-  const months=Object.keys(cnt).map(Number).sort((a,b)=>b-a);
+  const years=[...new Set([...all.filter(x=>x.date.p).map(x=>x.date.y),new Date().getFullYear()])].sort((a,b)=>b-a);
+  if(!c.moved){c.moved=true;const ks=Object.keys(cnt).map(Number).sort((a,b)=>b-a);if(ks.length&&!cnt[c.y*100+c.m]){c.y=Math.floor(ks[0]/100);c.m=ks[0]%100}}
   const inM=all.filter(x=>x.date.p>=2&&x.date.y===c.y&&x.date.m===c.m);
   const days={};for(const x of inM)if(x.date.p===3)(days[x.date.d]??=[]).push(x);
   const first=new Date(c.y,c.m-1,1).getDay(),n=new Date(c.y,c.m,0).getDate(),t=new Date(),isT=d=>t.getFullYear()===c.y&&t.getMonth()+1===c.m&&t.getDate()===d;
@@ -527,7 +531,8 @@ ${ys.map(y=>{const list=by[y].slice().reverse();const ms={};for(const x of list)
   const monthOnly=inM.filter(x=>x.date.p===2);
   return `<div class="wrap"><div class="calh"><button id="calPrev" aria-label="上个月">‹</button><h2>${c.y} 年 ${c.m} 月</h2><button id="calNext" aria-label="下个月">›</button></div>
 ${kidChips}
-${months.length?`<div class="months" aria-label="有记录的月份">${months.map(k=>`<button data-ym="${k}" aria-pressed="${k===c.y*100+c.m}">${Math.floor(k/100)}.${k%100} · ${cnt[k]}</button>`).join('')}</div>`:''}
+<div class="chips" aria-label="年份">${years.map(y=>`<button data-cy="${y}" aria-pressed="${y===c.y}">${y} 年</button>`).join('')}</div>
+<div class="mgrid" aria-label="月份">${Array.from({length:12},(_,i)=>{const k=c.y*100+i+1;return `<button data-ym="${k}" aria-pressed="${i+1===c.m}" class="${cnt[k]?'':'empty'}">${i+1} 月${cnt[k]?`<small>${cnt[k]}</small>`:''}</button>`}).join('')}</div>
 <div class="grid">${cells}</div>
 <div class="legend">${S.kids.map(k=>`<span style="--c:${k.c}">${esc(k.n)}</span>`).join('')}<span>空心圆 = 朗读</span></div>
 ${tools}
@@ -882,7 +887,8 @@ app.addEventListener('click',e=>{
   else if(b.id==='syncBtn')sync();
   else if(b.id==='cOff')confirmSheet('断开云端？','这台设备不再同步，成长记录也会从这台设备上清除。云端的数据不会删除，以后可以重新连接。','断开',async()=>{C={url:'',code:'',cursor:0,shadow:{},last:0};await kvPut('cloud',C);S.recs={};save();render();toast('已断开，这台设备上的成长记录已清除')});
   else if(b.dataset.ckid){ui.cal.kid=b.dataset.ckid;render()}
-  else if(b.dataset.cmode){ui.cal.mode=b.dataset.cmode;render()}
+  else if(b.dataset.cmode){ui.cal.mode=b.dataset.cmode;ls('ld-calmode',ui.cal.mode);render()}
+  else if(b.dataset.cy){const y=+b.dataset.cy,c=ui.cal,ms=calItems().filter(x=>x.date.p>=2&&x.date.y===y).map(x=>x.date.m);c.y=y;c.m=ms.length?Math.max(...ms):c.m;c.sel=0;render()}
   else if(b.dataset.ym){const k=+b.dataset.ym;ui.cal.y=Math.floor(k/100);ui.cal.m=k%100;ui.cal.sel=0;render()}
   else if(b.dataset.day){const d=+b.dataset.day;ui.cal.sel=ui.cal.sel===d?0:d;render()}
   else if(b.id==='calPrev'||b.id==='calNext'){const c=ui.cal,d=new Date(c.y,c.m-1+(b.id==='calNext'?1:-1),1);c.y=d.getFullYear();c.m=d.getMonth()+1;c.sel=0;render()}
