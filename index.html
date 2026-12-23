@@ -128,6 +128,7 @@ u.mk{text-decoration:none;border-bottom:3px solid var(--zhu)}
 .vers button[aria-pressed=true]{background:var(--dai);color:var(--bg)}
 .vers b{font-size:15px;display:block}
 audio{width:100%;margin:8px 0}
+.player{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:4;background:var(--bg);padding:2px 0;margin:0 -2px}
 .dim{display:flex;align-items:center;gap:4px}
 .dim span{width:3em;font-size:15px}
 .dim button{min-height:40px;width:40px;font-size:24px;color:var(--line);line-height:1}
@@ -412,7 +413,10 @@ function vWork(id){
   return `<div class="wrap"><div class="work-h"><p class="small"><a href="#a-${esc(a.id)}">${esc(a.title)}</a></p><h2>${segName(w,a)}朗读 <span class="badge ${st[1]}">${st[0]}</span></h2>
 <p class="small">朗读：${esc(w.by)} · ${v.dur?mmss(v.dur)+' · ':''}${v.size?mb(v.size):''}${v.gain!=null?' · 音量已调整 '+(v.gain>0?'+':'')+v.gain.toFixed(0)+' dB':''}</p></div>
 <div class="vers" role="group" aria-label="版本">${w.versions.map(x=>{const rr=(w.reviews||{})[x.n];return `<button data-ver="${x.n}" aria-pressed="${x.n==v.n}"><b>第 ${x.n} 版</b>${esc(x.at)} · 标错 ${(rr?.marks||[]).length} · ${avg(rr)} 分</button>`}).join('')}</div>
-<audio id="au" controls preload="metadata" data-local="${esc(v.local)}"${v.remote?' data-remote="1"':''}></audio>
+<div class="player"><audio id="au" controls preload="metadata" data-local="${esc(v.local)}"${v.remote?' data-remote="1"':''}></audio></div>
+<div class="panel"><h3>原文标错</h3><div class="legend">${Object.values(KINDS).map(k=>`<span style="--c:${k[1]}">${k[0]}</span>`).join('')}</div>
+<p class="small">${P?'点任意一个字，标出错读、漏读、添字或停顿。':'点有颜色的字，看家长的批注。'} 本版共 ${(r.marks||[]).length} 处。</p>
+<div class="text" id="txt">${paras.map(p=>`<p data-p="${p}"><span class="pn">${paraNo(a,p)}</span>${chars(a.paras[p].t).map((c,j)=>{const k=mk[p+':'+j];return `<i data-i="${j}"${k?` class="m" style="background:${KINDS[k.k]?.[1]}"`:''}>${esc(c)}</i>`}).join('')}</p>`).join('')}</div></div>
 <div class="panel"><h3>时间点批注</h3>
 ${P?'<button class="btn ghost" id="tmark">在当前播放位置打点</button>':''}
 <div class="times">${(r.times||[]).map((t,i)=>`<div><button class="t" data-seek="${t.t}">${mmss(t.t)}</button><span>${esc(t.note)}</span>${P?`<button class="x" data-deltime="${i}" aria-label="删除">×</button>`:''}</div>`).join('')||'<span class="small">还没有打点。'+(P?'边听边在读错的地方点一下。':'')+'</span>'}</div></div>
@@ -420,9 +424,6 @@ ${P?'<button class="btn ghost" id="tmark">在当前播放位置打点</button>':
 ${DIMS.map((d,i)=>`<div class="dim"><span>${d}</span>${[1,2,3,4,5].map(s=>`<button ${P?'':'disabled'} data-dim="${i}" data-s="${s}" class="${scores[i]>=s?'on':''}" aria-label="${d} ${s} 星">★</button>`).join('')}</div>`).join('')}
 ${P?`<textarea id="cmt" rows="3" placeholder="总评：这一版哪里进步了，下次注意什么">${esc(r.comment||'')}</textarea><div class="acts"><button class="btn" id="saveCmt">保存点评</button></div>`
  :`<p>${r.comment?esc(r.comment):'<span class="small">家长还没写点评。</span>'}</p>`}</div>
-<div class="panel"><h3>原文标错</h3><div class="legend">${Object.values(KINDS).map(k=>`<span style="--c:${k[1]}">${k[0]}</span>`).join('')}</div>
-<p class="small">${P?'点任意一个字，标出错读、漏读、添字或停顿。':'点有颜色的字，看家长的批注。'} 本版共 ${(r.marks||[]).length} 处。</p>
-<div class="text" id="txt">${paras.map(p=>`<p data-p="${p}"><span class="pn">${paraNo(a,p)}</span>${chars(a.paras[p].t).map((c,j)=>{const k=mk[p+':'+j];return `<i data-i="${j}"${k?` class="m" style="background:${KINDS[k.k]?.[1]}"`:''}>${esc(c)}</i>`}).join('')}</p>`).join('')}</div></div>
 <div class="acts">${P?`<button class="btn ${w.status==='final'?'ghost':''}" id="final">${w.status==='final'?'取消定稿':'设为定稿 ⭐'}</button>`:''}<button class="btn zhu" data-rec="${esc(a.id)}|${w.seg}|${w.id}">重录新版本</button><button class="btn ghost" data-imp="${esc(a.id)}|${w.seg}|${w.id}">导入新版本</button>${P?`<button class="btn ghost" data-delwork="${w.id}">删除作品</button>`:''}</div>
 </div>`;
 }
