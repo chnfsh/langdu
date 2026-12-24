@@ -109,6 +109,10 @@ html[data-font=wkscreen] *{font-synthesis:none}
 .para .row button{min-height:36px;font-size:14px;padding:0 12px;border-radius:999px;background:var(--card)}
 u.mk{text-decoration:none;border-bottom:3px solid var(--zhu)}
 .para textarea{font-family:var(--serif);font-size:17px;line-height:1.8}
+#pf{counter-reset:pp}#pf .pb:not([data-h]){counter-increment:pp}#pf .pb:not([data-h]) .pn::before{content:counter(pp)}
+#pf .pb .row{justify-content:space-between;margin-bottom:4px}#pf .pmerge{min-height:34px;font-size:13px;padding:0 12px;border-radius:999px;background:var(--card)}
+#pf .pb:not([data-h]):first-child .pmerge,#pf .pb[data-h]+.pb .pmerge{visibility:hidden}
+.df .pm{color:inherit;font:700 13px/1 system-ui,sans-serif;padding:0 2px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
 .tools button,.tools a{min-height:38px;font-size:14px;padding:0 14px;border-radius:999px;background:var(--card);display:inline-grid;place-items:center;text-decoration:none;color:var(--ink)}
 .log{display:grid;gap:10px;margin:12px 0 24px}
@@ -188,6 +192,7 @@ audio{width:100%;margin:8px 0}
 .kids{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .kids label{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:6px 14px;font-size:15px;color:var(--ink);margin:0}
 .kids input{width:auto}
+select.who{font:inherit;font-size:15px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;vertical-align:middle}
 .grid .dots i.d{border-radius:2px}
 .kb.dia{background:#e7b416!important;color:#1b2127}
 .dimgs{display:grid;gap:10px;margin:12px 0}
@@ -314,10 +319,11 @@ function save(){clearTimeout(saveT);saveT=setTimeout(()=>kvPut('state',JSON.pars
 function commit(){save();render()}
 
 /* ---------- articles ---------- */
-function rebuild(){AM={};[...A,...S.arts].forEach(a0=>{const e=S.edits?.[a0.id];let a=a0;
-  if(e&&Object.keys(e.paras||{}).length){a={...a0,paras:a0.paras.map((p,i)=>e.paras[i]!=null?{...p,t:e.paras[i]}:p)};a.chars=countChars(a.paras)}AM[a.id]=a})}
+function rebuild(){AM={};[...A,...S.arts].forEach(a0=>{const e=S.edits?.[a0.id];let a=a0;const ok=e&&(e.rev||0)===(a0.rev||0);
+  if(e?.full?.length){a={...a0,paras:e.full};a.chars=countChars(a.paras)}
+  else if(ok&&Object.keys(e.paras||{}).length){a={...a0,paras:a0.paras.map((p,i)=>e.paras[i]!=null?{...p,t:e.paras[i]}:p)};a.chars=countChars(a.paras)}AM[a.id]=a})}
 const allArts=()=>[...A,...S.arts].map(a=>AM[a.id]);
-function logOf(aid){const b=[...A,...S.arts].find(a=>a.id===aid);return [...(b?.log||[]).map(x=>({...x,base:1})),...(S.edits?.[aid]?.log||[])]}
+function logOf(aid){const b=[...A,...S.arts].find(a=>a.id===aid),e=S.edits?.[aid];return [...(b?.log||[]).map(x=>({...x,base:1})),...(e?.log||[])]}
 function diff(a,b){a=chars(a);b=chars(b);const n=a.length,m=b.length;let s=0;while(s<n&&s<m&&a[s]===b[s])s++;let e=0;while(e<n-s&&e<m-s&&a[n-1-e]===b[m-1-e])e++;
   const X=a.slice(s,n-e),Y=b.slice(s,m-e),N=X.length,M=Y.length,L=Array.from({length:N+1},()=>new Uint16Array(M+1));
   for(let i=N-1;i>=0;i--)for(let j=M-1;j>=0;j--)L[i][j]=X[i]===Y[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
@@ -326,12 +332,25 @@ function diff(a,b){a=chars(a);b=chars(b);const n=a.length,m=b.length;let s=0;whi
   while(i<N)o.push(['-',X[i++]]);while(j<M)o.push(['+',Y[j++]]);for(let k=n-e;k<n;k++)o.push(['=',a[k]]);return o}
 function idxMap(ops){const m=[];let oi=0,ni=0;for(const [t] of ops){if(t==='=')m[oi++]=ni++;else if(t==='-')m[oi++]=-1;else ni++}return m}
 function diffHTML(ops){const g=[];for(const [t,c] of ops){const l=g.at(-1);if(l&&l[0]===t)l[1]+=c;else g.push([t,c])}
-  return g.map(([t,c],k)=>{if(t==='-')return `<del>${esc(c)}</del>`;if(t==='+')return `<ins>${esc(c)}</ins>`;const a=chars(c);
-    if(a.length<=30)return esc(c);const head=k>0?a.slice(0,14).join(''):'',tail=k<g.length-1?a.slice(-14).join(''):'';return esc(head)+'…'+esc(tail)}).join('')}
-function saveProof(aid,changes,note){const e=S.edits[aid]??={paras:{},log:[]};const at=today(),by=byName();
-  for(const c of changes){e.paras[c.p]=c.after;e.log.push({at,by,p:c.p,before:c.before,after:c.after,note});const map=idxMap(diff(c.before,c.after));
-    for(const w of Object.values(S.works))if(w.aid===aid)for(const r of Object.values(w.reviews||{}))r.marks=(r.marks||[]).filter(m=>{if(m.p!==c.p)return true;const ni=map[m.i];if(ni==null||ni<0)return false;m.i=ni;return true})}
-  rebuild();commit()}
+  const br=x=>esc(x).replace(/\n/g,'<b class="pm">〔分段〕</b>');return g.map(([t,c],k)=>{if(t==='-')return `<del>${br(c)}</del>`;if(t==='+')return `<ins>${br(c)}</ins>`;const a=chars(c);
+    if(a.length<=30)return br(c);const head=k>0?a.slice(0,14).join(''):'',tail=k<g.length-1?a.slice(-14).join(''):'';return br(head)+'…'+br(tail)}).join('')}
+function applyProof(aid,np,note){
+  const a=AM[aid],old=a.paras,base=[...A,...S.arts].find(x=>x.id===aid);
+  let st=0;while(st<old.length&&st<np.length&&old[st].t===np[st].t&&!!old[st].h===!!np[st].h)st++;
+  let eo=0;while(eo<old.length-st&&eo<np.length-st&&old[old.length-1-eo].t===np[np.length-1-eo].t)eo++;
+  if(st===old.length&&st===np.length)return false;
+  const SEP='\n',ft=ps=>ps.map(p=>p.t).join(SEP),starts=ps=>{const r=[];let g=0;for(const p of ps){r.push(g);g+=chars(p.t).length+1}return r};
+  const os=starts(old),ns=starts(np),map=idxMap(diff(ft(old),ft(np)));
+  const pos=(p,i)=>{const g=map[(os[p]??-1e9)+i];if(g==null||g<0)return null;let q=0;while(q+1<ns.length&&ns[q+1]<=g)q++;return [q,g-ns[q]]};
+  const paraOf=p=>{const n=chars(old[p]?.t).length;for(let i=0;i<n;i++){const r=pos(p,i);if(r)return r[0]}return Math.min(p,np.length-1)};
+  for(const w of Object.values(S.works))if(w.aid===aid){
+    if(w.seg>=0)w.seg=paraOf(w.seg);
+    for(const r of Object.values(w.reviews||{}))r.marks=(r.marks||[]).flatMap(m=>{const x=pos(m.p,m.i);return x?[{...m,p:x[0],i:x[1]}]:[]})}
+  for(const wd of S.words)for(const sc of wd.src||[])if(sc.aid===aid&&sc.p!=null)sc.p=paraOf(sc.p);
+  const e=S.edits[aid]??={log:[]};e.log??=[];
+  e.log.push({at:today(),by:byName(),p:st,before:old.slice(st,old.length-eo).map(p=>p.t).join('\n'),after:np.slice(st,np.length-eo).map(p=>p.t).join('\n'),note});
+  e.full=np;e.rev=base?.rev||0;delete e.paras;
+  rebuild();commit();return true}
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
 /* ---------- helpers ---------- */
@@ -373,7 +392,7 @@ function vArticle(aid){
   if(ui.proof===aid)return vProof(a);
   const nlog=logOf(aid).length;
   return `<div class="wrap"><div class="art-h"><h2>${esc(a.title)}</h2><p class="small">${a.author?esc(a.author)+' · ':''}${a.chars} 字 · 约 ${mins(a)} 分钟</p>
-<div class="tools">${role==='parent'?`<button id="proofBtn">校对原文</button>`:''}<a href="#log-${esc(aid)}">审订记录 · ${nlog}</a></div></div>
+<div class="tools"><button id="proofBtn">校对原文</button><a href="#log-${esc(aid)}">审订记录 · ${nlog}</a></div></div>
 <h3 class="sec">整篇朗读</h3>
 <div class="acts"><button class="btn zhu" data-rec="${esc(aid)}|-1">开始整篇朗读</button><button class="btn ghost" data-imp="${esc(aid)}|-1">导入录音文件</button></div>
 ${whole.length?`<div class="list">${whole.map(workCard).join('')}</div>`:''}
@@ -388,9 +407,10 @@ ${a.custom&&role==='parent'?`<div class="acts"><button class="btn ghost" data-de
 </div>`;
 }
 function vProof(a){
-  return `<div class="wrap"><div class="art-h"><h2>校对：${esc(a.title)}</h2><p class="small">直接在段落里修改，只改动过的段落会保存，每处修改都会记进审订记录。已有的标错会跟着文字自动对齐。</p></div>
-<form id="proofForm">${a.paras.map((pp,i)=>pp.h?`<div class="para"><h4>${esc(pp.t)}</h4></div>`:`<div class="para"><span class="pn">${paraNo(a,i)}</span><textarea id="pe-${i}" data-p="${i}" rows="${Math.min(14,Math.max(3,Math.ceil(chars(pp.t).length/18)))}">${esc(pp.t)}</textarea></div>`).join('')}
-<div class="panel"><label class="small" for="proofNote">修改说明（可不填）</label><input id="proofNote" placeholder="例如：“道路”改为“路”"><div class="acts"><button class="btn zhu">保存校对</button><button type="button" class="btn ghost" id="proofCancel">取消</button></div></div></form></div>`;
+  return `<div class="wrap"><div class="art-h"><h2>校对：${esc(a.title)}</h2>
+<div class="note"><b>怎么改段落</b><br>合并：点下一段上方的「并入上一段」。<br>拆分：在要分开的地方按回车。<br>删除整段：把这一段的文字全部清空。<br>改完点最下面的「保存校对」，每次修改都会记进审订记录；录音、标错和生字会跟着文字自动对齐。</div></div>
+<form id="proofForm"><div id="pf">${a.paras.map(pp=>pp.h?`<div class="para pb" data-h="1"><h4>${esc(pp.t)}</h4></div>`:`<div class="para pb"><div class="row"><span class="pn"></span><button type="button" class="pmerge">⤒ 并入上一段</button></div><textarea rows="${Math.min(14,Math.max(3,Math.ceil(chars(pp.t).length/18)))}">${esc(pp.t)}</textarea></div>`).join('')}</div>
+<div class="panel"><label class="small" for="proofNote">修改说明（可不填）</label><input id="proofNote" placeholder="例如：合并第 1、2 段"><div class="acts"><button class="btn zhu">保存校对</button><button type="button" class="btn ghost" id="proofCancel">取消</button></div></div></form></div>`;
 }
 function vLog(aid){
   const a=AM[aid];if(!a)return '<div class="wrap"><p>找不到这篇文章。</p></div>';
@@ -420,7 +440,7 @@ function vWork(id){
   const paras=w.seg>=0?[w.seg]:a.paras.map((_,i)=>i).filter(i=>!a.paras[i].h);
   const st=STATUS[w.status]||STATUS.submitted,P=role==='parent';
   return `<div class="wrap"><div class="work-h"><p class="small"><a href="#a-${esc(a.id)}">${esc(a.title)}</a></p><h2>${segName(w,a)}朗读 <span class="badge ${st[1]}">${st[0]}</span></h2>
-<p class="small">朗读：${esc(w.by)} · ${v.dur?mmss(v.dur)+' · ':''}${v.size?mb(v.size):''}${v.gain!=null?' · 音量已调整 '+(v.gain>0?'+':'')+v.gain.toFixed(0)+' dB':''}</p></div>
+<p class="small">朗读：${P?`<select id="rdSel" class="who" aria-label="朗读者">${[...S.kids.map(k=>[k.id,k.n]),['parent','家长']].map(([id,n])=>`<option value="${esc(id)}"${(w.kid||(kidByName(w.by)?kidByName(w.by):'parent'))===id?' selected':''}>${esc(n)}</option>`).join('')}</select>`:esc(w.by)} · ${v.dur?mmss(v.dur)+' · ':''}${v.size?mb(v.size):''}${v.gain!=null?' · 音量已调整 '+(v.gain>0?'+':'')+v.gain.toFixed(0)+' dB':''}</p></div>
 <div class="vers" role="group" aria-label="版本">${w.versions.map(x=>{const rr=(w.reviews||{})[x.n];return `<button data-ver="${x.n}" aria-pressed="${x.n==v.n}"><b>第 ${x.n} 版</b>${esc(x.at)} · 标错 ${(rr?.marks||[]).length} · ${avg(rr)} 分</button>`}).join('')}</div>
 <div class="player"><audio id="au" controls preload="metadata" data-local="${esc(v.local)}"${v.remote?' data-remote="1"':''}></audio></div>
 <div class="panel"><h3>原文标错</h3><div class="legend">${Object.values(KINDS).map(k=>`<span style="--c:${k[1]}">${k[0]}</span>`).join('')}</div>
@@ -632,7 +652,7 @@ function vDiary(id){
   if(!cloudOn())return vCal();
   const r=S.recs[id];if(!r)return '<div class="wrap"><p>找不到这篇日记。</p></div>';
   const P=role==='parent',mine=P||r.kids.includes(role);
-  return `<div class="wrap"><div class="work-h"><p class="small">${kidBadges(r.kids)}<span class="kb dia">日记</span> ${esc(dLabel(r.date))}</p><h2>${esc(r.title||'日记')}</h2></div>
+  return `<div class="wrap"><div class="work-h"><p class="small">${P?`<select id="dkSel" class="who" aria-label="日记作者">${S.kids.map(k=>`<option value="${esc(k.id)}"${r.kids[0]===k.id?' selected':''}>${esc(k.n)}</option>`).join('')}</select> `:kidBadges(r.kids)}<span class="kb dia">日记</span> ${esc(dLabel(r.date))}</p><h2>${esc(r.title||'日记')}</h2></div>
 <div class="dimgs">${(r.imgs||[]).map((x,i)=>`<img data-k="${esc(x.k)}" alt="日记第 ${i+1} 页">`).join('')}</div>
 ${r.text?`<div class="dtext">${esc(r.text)}</div>`:''}
 <div class="panel"><h3>家长点评</h3>${P?`<textarea id="dCmt" rows="4" placeholder="写得好的地方、要改的错别字、下次注意什么">${esc(r.comment||'')}</textarea><div class="acts"><button class="btn" id="dCmtSave">保存点评</button></div>`
@@ -945,6 +965,9 @@ app.addEventListener('click',e=>{
   else if(b.dataset.delart){const id=b.dataset.delart;confirmSheet('删除这篇？','篇目和它的作品都会删除，不能恢复。','删除',async()=>{for(const w of Object.values(S.works))if(w.aid===id){for(const v of w.versions)if(v.local)try{await blobDel(v.local)}catch(e){}delete S.works[w.id]}S.arts=S.arts.filter(a=>a.id!==id);rebuild();location.hash='home';commit()})}
   else if(b.id==='proofBtn'){ui.proof=r.slice(2);render();scrollTo(0,0)}
   else if(b.id==='proofCancel'){ui.proof=null;render()}
+  else if(b.classList.contains('pmerge')){const blk=b.closest('.pb'),prev=blk.previousElementSibling;
+    if(!prev||prev.dataset.h){toast('上面没有可以合并的段落');return}
+    const pt=prev.querySelector('textarea'),t=blk.querySelector('textarea');pt.value=pt.value.trimEnd()+t.value.trim();pt.rows=Math.min(14,pt.rows+t.rows);blk.remove();toast('已合并，记得点「保存校对」')}
   else if(b.dataset.wedit){const w=S.words.find(x=>x.id===b.dataset.wedit);if(w)openWord({w:w.w,edit:1})}
   else if(b.dataset.wdone){const w=S.words.find(x=>x.id===b.dataset.wdone);if(w){w.done=!w.done;commit()}}
   else if(b.dataset.wdel){const w=S.words.find(x=>x.id===b.dataset.wdel);if(w)confirmSheet('删除「'+w.w+'」？','会从生字本里删除这个词。','删除',()=>{S.words=S.words.filter(x=>x!==w);commit()})}
@@ -967,13 +990,18 @@ app.addEventListener('click',e=>{
   else if(b.id==='importBtn')$('#bkfile').click();
   else if(b.tagName==='I'&&wid){openMark(wid,+b.closest('p').dataset.p,+b.dataset.i)}
 });
-app.addEventListener('change',e=>{if(e.target.id==='fontSel'){const k=e.target.value;ls('ld-font',k);window.ldFont?.(k);toast('已换成'+(window.LD_FONTS?.[k]?.n||''))}});
+app.addEventListener('change',e=>{
+  if(e.target.id==='rdSel'&&role==='parent'){const w=getWork(route().slice(2)),v=e.target.value;w.kid=v==='parent'?null:v;w.by=v==='parent'?'家长':kidOf(v).n;commit();toast('朗读者已改为'+w.by);return}
+  if(e.target.id==='dkSel'&&role==='parent'){const r=S.recs[route().slice(2)],v=e.target.value;r.kids=[v];commit();toast('已改为'+kidOf(v).n+'的日记');return}
+  if(e.target.id==='fontSel'){const k=e.target.value;ls('ld-font',k);window.ldFont?.(k);toast('已换成'+(window.LD_FONTS?.[k]?.n||''))}});
 app.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
   if(id==='wordForm'){const v=$('#wordIn').value.trim();if(!v)return;const aid=route().slice(2),p=structuredClone(prog(aid));p.words.push(v);S.prog[aid]=p;$('#wordIn').value='';$('#wordIn').blur();commit()}
-  else if(id==='proofForm'){const aid=ui.proof,a=AM[aid],ch=[];
-    e.target.querySelectorAll('textarea[data-p]').forEach(t=>{const p=+t.dataset.p,v=t.value.replace(/\s*\n\s*/g,'').trim();if(v&&v!==a.paras[p].t)ch.push({p,before:a.paras[p].t,after:v})});
+  else if(id==='proofForm'){const aid=ui.proof,np=[];
+    for(const b of $('#pf').children){if(b.dataset.h){np.push({h:1,t:b.textContent.trim()});continue}
+      for(const t of b.querySelector('textarea').value.split(/\n+/).map(x=>x.trim()).filter(Boolean))np.push({t})}
+    if(!np.some(p=>!p.h)){toast('全文不能清空');return}
     const note=$('#proofNote').value.trim();document.activeElement?.blur();ui.proof=null;
-    if(!ch.length){render();toast('没有改动');return}saveProof(aid,ch,note);toast('已保存 '+ch.length+' 处修改');location.hash='log-'+aid}
+    if(!applyProof(aid,np,note)){render();toast('没有改动');return}toast('已保存校对');location.hash='log-'+aid}
   else if(id==='cloudForm'){const url=$('#cUrl').value.trim(),code=$('#cCode').value;document.activeElement?.blur();
     if(!/^https?:\/\//.test(url)||!code){toast('请填写云端地址和家庭口令');return}
     setSync('正在连接…');
