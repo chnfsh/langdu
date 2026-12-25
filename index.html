@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>朗读美文</title>
+<title>中翰世第</title>
 <meta name="theme-color" content="#1f3b4d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="朗读美文">
+<meta name="apple-mobile-web-app-title" content="中翰世第">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -71,7 +71,7 @@ html[data-font=wkscreen] *{font-synthesis:none}
 .seg button[aria-pressed=true]{background:#fff;color:#1f3b4d;font-weight:700}
 </style>
 <header id="bar"><div class="wrap">
-<button id="backBtn" hidden aria-label="返回">‹ 返回</button><h1><button id="homeBtn">朗读美文</button></h1>
+<button id="backBtn" hidden aria-label="返回">‹ 返回</button><h1><button id="homeBtn">中翰世第</button></h1>
 <div class="seg" role="group" aria-label="身份" id="roleSeg"></div>
 </div></header>
 
@@ -192,8 +192,24 @@ audio{width:100%;margin:8px 0}
 .kids{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .kids label{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:6px 14px;font-size:15px;color:var(--ink);margin:0}
 .kids input{width:auto}
+.wtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 4px;background:var(--card);border-radius:14px;padding:4px}
+.wtabs button{border-radius:11px;font-weight:700;font-size:15px;color:var(--mute)}
+.wtabs button[aria-selected=true]{background:var(--bg);color:var(--zhu);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.wcol{display:none}.wcol.on{display:block}.sec.wide{display:none}
+@media(min-width:760px){.wtabs{display:none}.wcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.wcol{display:block}.sec.wide{display:block;color:var(--dai)}}
+.likebar{display:flex;align-items:center;gap:12px;margin:8px 0}
+.likes{font-weight:700;color:var(--zhu)}
+.cmt{border-bottom:1px solid var(--line);padding:8px 0;position:relative}
+.cmt .x{position:absolute;right:0;top:4px;min-height:32px;width:32px;color:var(--mute)}
+.psel{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;margin:10px 0 8px}
+.pg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pg .small{width:100%}
+.pg button{min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg);font-size:14px;border:1px solid var(--line)}
+
 select.who{font:inherit;font-size:15px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;vertical-align:middle}
 .grid .dots i.d{border-radius:2px}
+.grid .dots i.mu{border-radius:0;transform:rotate(45deg) scale(.85)}
+.kb.mus{background:#7a5c99!important}
 .kb.dia{background:#e7b416!important;color:#1b2127}
 .dimgs{display:grid;gap:10px;margin:12px 0}
 .dimgs img{width:100%;border-radius:12px;background:var(--card);display:block}
@@ -288,7 +304,7 @@ const DIMS=['准确','流利','感情','节奏'];
 const STEPS=['修改错别字','断句及校正标点','正确划分段落','熟练诵读并录音','听写好词好句'];
 const STATUS={submitted:['待批改','wait'],reviewed:['已批改','done'],final:['定稿','final']};
 let A=[],AM={};
-const S={works:{},prog:{},conq:[],arts:[],name:'孩子',edits:{},words:[],pyfix:{},recs:{},kids:[{id:'xiong',n:'熊',c:'#2f6fd6'},{id:'xi',n:'溪',c:'#d2486e'}]};
+const S={music:{},works:{},prog:{},conq:[],arts:[],name:'孩子',edits:{},words:[],pyfix:{},recs:{},kids:[{id:'xiong',n:'熊',c:'#2f6fd6'},{id:'xi',n:'溪',c:'#d2486e'}]};
 let dirty=false,ready=false;
 const ui={ver:{}};
 const blobURL={};
@@ -426,13 +442,40 @@ function workCard(w){
 <div class="meta">均分 ${avg(r)} · 标错 ${(r?.marks||[]).length} 处</div></a>`;
 }
 
+ui.wtab=ls('ld-wtab')||'read';
+const PRAISE=[
+ ['家长常用',['你是一个闪闪发光的小孩！','你很快就可以和林俊杰一起开演唱会了！','孙燕姿小时候也没有你这么会唱！！','你的吐字比周杰伦可强多了！','今天这个和弦伴奏真是一流^_^','你的solo有加州旅馆的味道~~','你的指弹带有感情了，比《灰色轨迹》的尾奏还要苍凉……','想不到你这几年自学钢琴竟然有如此进境！','状态是有点迷醉，你喝酒了？未成年人不能喝酒！','我怎么听着好几段都有错音，昨晚没睡好吧？可不许熬夜噢！','生疏了，这段时间是不是偷懒没练琴。']],
+ ['赞叹',['太好听了！','越听越好听','再来一遍，我还想听','全家单曲循环中','给你鼓掌','今天的你闪闪发光']],
+ ['具体表扬',['节奏稳稳的','音色好干净','强弱处理得真好','这一段特别有感情','指法越来越熟练','高音部分很漂亮','一口气完整演奏下来，了不起']],
+ ['鼓励坚持',['比上次进步一大截','看得出你练了很多遍','坚持练习的样子真棒','难的地方也没放弃','小小演奏家诞生了','可以开家庭音乐会了']],
+ ['诗句',['余音绕梁，三日不绝','此曲只应天上有','大珠小珠落玉盘','如听仙乐耳暂明','大弦嘈嘈如急雨，小弦切切如私语']]];
+function musicList(){return Object.values(S.music||{}).filter(m=>m?.audio).sort((a,b)=>(b.ts||0)-(a.ts||0))}
+function musicCard(m){const k=kidOf(m.kid);return `<a class="card" href="#m-${esc(m.id)}" style="border-inline-start-color:${k?k.c:'var(--dai)'}"><h3>${esc(m.title)}</h3>
+<div class="meta">${esc(m.by||'')} · ${esc(m.at)}${m.audio.dur?' · '+mmss(m.audio.dur):''}${m.note?' · '+esc(m.note):''}</div>
+<div class="meta"><span style="color:var(--zhu)">♥ ${(m.likes||[]).length}</span> · 评论 ${(m.comments||[]).length}</div></a>`}
 function vWorks(){
-  const ws=works(),fin=ws.filter(w=>w.status==='final'),rest=ws.filter(w=>w.status!=='final');
+  const ws=works(),fin=ws.filter(w=>w.status==='final'),rest=ws.filter(w=>w.status!=='final'),ms=musicList(),t=ui.wtab;
+  const read=`<h3 class="sec wide">朗读作品</h3>${fin.length?`<h3 class="sec">定稿精品</h3><div class="list">${fin.map(workCard).join('')}</div>`:''}
+<h3 class="sec">${fin.length?'练习中':'全部朗读'}</h3><div class="list">${rest.map(workCard).join('')||'<p class="small">还没有朗读作品。到篇目里录第一段。</p>'}</div>`;
+  const music=`<h3 class="sec wide">音乐作品</h3><div class="acts"><button class="btn zhu" id="musRec">＋ 录一首</button><button class="btn ghost" id="musImp">导入录音文件</button></div>
+<div class="list">${ms.map(musicCard).join('')||'<p class="small">还没有音乐作品。弹琴、唱歌、吹笛子……录下来就是作品。</p>'}</div>`;
   return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">作品</h2>
-${fin.length?`<h3 class="sec">定稿精品</h3><div class="list">${fin.map(workCard).join('')}</div>`:''}
-<h3 class="sec">${fin.length?'练习中':'全部作品'}</h3><div class="list">${rest.map(workCard).join('')||'<p class="small">还没有作品。到篇目里录第一段。</p>'}</div></div>`;
+<div class="wtabs" role="tablist"><button role="tab" data-wtab="read" aria-selected="${t==='read'}">朗读作品 · ${ws.length}</button><button role="tab" data-wtab="music" aria-selected="${t==='music'}">音乐作品 · ${ms.length}</button></div>
+<div class="wcols"><section class="wcol ${t==='read'?'on':''}">${read}</section><section class="wcol ${t==='music'?'on':''}">${music}</section></div></div>`;
 }
-
+function vMusic(id){
+  const m=S.music[id];if(!m)return '<div class="wrap"><p>找不到这首作品。</p></div>';
+  const P=role==='parent',liked=(m.likes||[]).length,k=kidOf(m.kid);
+  return `<div class="wrap"><div class="work-h"><p class="small"><a href="#works">音乐作品</a></p><h2>${esc(m.title)}</h2>
+<p class="small">${P?`<select id="muSel" class="who" aria-label="演奏者">${[...S.kids.map(x=>[x.id,x.n]),['parent','家长']].map(([v,n])=>`<option value="${esc(v)}"${(m.kid||'parent')===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`:esc(m.by)} · ${esc(m.at)}${m.note?' · '+esc(m.note):''}</p></div>
+<div class="player"><audio id="au" controls preload="metadata" data-local="${esc(m.audio.local)}"${m.audio.remote?' data-remote="1"':''}></audio></div>
+<div class="likebar">${P?`<button class="btn zhu" id="muLike">♥ 点个赞</button>`:''}<span class="likes">${liked?'♥ '+liked+' 个赞':'还没有人点赞'}</span></div>
+<div class="panel"><h3>评论</h3>
+${(m.comments||[]).map((c,i)=>`<div class="cmt"><b>${esc(c.by)}</b><span class="small"> · ${esc(c.at)}</span>${P?`<button class="x" data-mcdel="${i}" aria-label="删除这条评论">×</button>`:''}<div>${esc(c.text)}</div></div>`).join('')||'<p class="small">还没有评论。</p>'}
+${P?`<select id="praiseSel" class="psel" aria-label="选一句鼓励语"><option value="">选一句鼓励语……（共 ${PRAISE.reduce((n,g)=>n+g[1].length,0)} 句）</option>${PRAISE.map(([g,ws])=>`<optgroup label="${esc(g)}">${ws.map(w=>`<option>${esc(w)}</option>`).join('')}</optgroup>`).join('')}</select>
+<textarea id="muCmt" rows="2" placeholder="从上面选一句，可以连选几句，也可以自己写"></textarea><div class="acts"><button class="btn" id="muSend">发表评论</button></div>`:''}</div>
+<div class="acts">${P||m.kid===role?`<button class="btn ghost" id="muEdit">改曲目</button>`:''}${P?`<button class="btn ghost" id="muDel">删除</button>`:''}</div></div>`;
+}
 function vWork(id){
   const w=getWork(id);if(!w||!AM[w.aid])return '<div class="wrap"><p>找不到这件作品。</p></div>';
   const a=AM[w.aid];const n=ui.ver[id]||w.versions.at(-1).n;const v=w.versions.find(x=>x.n==n)||w.versions.at(-1);
@@ -529,11 +572,12 @@ function calItems(){
   for(const r of Object.values(S.recs||{}))out.push(r.type==='diary'?{t:'diary',id:r.id,kids:r.kids||[],date:r.date||{p:0},text:r.title||'日记',href:'#d-'+r.id,n:(r.imgs||[]).length,cm:!!r.comment}:{t:'rec',id:r.id,kids:r.kids||[],date:r.date||{p:0},text:r.text,star:r.star});
   for(const w of works())for(const v of w.versions){const m=String(v.at||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)continue;
     const kid=w.kid||kidByName(w.by),a=AM[w.aid];out.push({t:'read',kids:kid?[kid]:[],date:{y:+m[1],m:+m[2],d:+m[3],p:3,raw:''},text:'《'+a.title+'》'+segName(w,a)+' · 第 '+v.n+' 版',href:'#w-'+w.id})}
+  for(const m of musicList()){const d=String(m.at||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(d)out.push({t:'music',kids:m.kid?[m.kid]:[],date:{y:+d[1],m:+d[2],d:+d[3],p:3,raw:''},text:'《'+m.title+'》'+((m.likes||[]).length?' ♥'+m.likes.length:''),href:'#m-'+m.id})}
   return out.filter(x=>f==='all'||x.kids.includes(f)).sort((a,b)=>dkey(a.date)-dkey(b.date));
 }
 function kidBadges(ks,read){return ks.map(k=>{const o=kidOf(k);return o?`<span class="kb" style="background:${o.c}">${esc(o.n)}</span>`:''}).join('')+(read?'<span class="kb read">朗读</span>':'')}
 function dLabel(d){if(!d.p)return '未注明';if(d.raw)return d.raw;return d.y+'.'+d.m+'.'+d.d}
-function ciHTML(x){const inner=`<span class="cd">${esc(dLabel(x.date))}</span><span class="ct">${kidBadges(x.kids,x.t==='read')}${x.t==='diary'?'<span class="kb dia">日记</span>':''}${x.star?'<span class="star">☆</span> ':''}${esc(x.text)}${x.t==='diary'?` <span class="small">${x.n} 张${x.cm?' · 已批':''}</span>`:''}</span>`;
+function ciHTML(x){const inner=`<span class="cd">${esc(dLabel(x.date))}</span><span class="ct">${kidBadges(x.kids,x.t==='read')}${x.t==='diary'?'<span class="kb dia">日记</span>':''}${x.t==='music'?'<span class="kb mus">音乐</span>':''}${x.star?'<span class="star">☆</span> ':''}${esc(x.text)}${x.t==='diary'?` <span class="small">${x.n} 张${x.cm?' · 已批':''}</span>`:''}</span>`;
   return x.t!=='rec'?`<a class="ci" href="${x.href}">${inner}</a>`:`<button class="ci" data-rid="${esc(x.id)}">${inner}</button>`}
 function vCal(){
   if(!cloudOn())return `<div class="wrap"><h2 class="sec" style="font-size:30px;margin-top:20px">日历</h2><div class="panel"><h3>需要登录家庭账户</h3><p>成长记录只存在家庭云端，连上云端（设置 → 云端同步）后才能看到。</p><div class="acts"><a class="btn zhu" href="#settings" style="display:inline-grid;place-items:center;text-decoration:none">去连接</a></div></div></div>`;
@@ -553,7 +597,7 @@ ${ys.map(y=>{const list=by[y].slice().reverse();const ms={};for(const x of list)
   const inM=all.filter(x=>x.date.p>=2&&x.date.y===c.y&&x.date.m===c.m);
   const days={};for(const x of inM)if(x.date.p===3)(days[x.date.d]??=[]).push(x);
   const first=new Date(c.y,c.m-1,1).getDay(),n=new Date(c.y,c.m,0).getDate(),t=new Date(),isT=d=>t.getFullYear()===c.y&&t.getMonth()+1===c.m&&t.getDate()===d;
-  const dots=xs=>`<span class="dots">${xs.slice(0,6).map(x=>{const k=kidOf(x.kids[0]);return `<i class="${x.t==='read'?'r':x.t==='diary'?'d':''}" style="background:${k?k.c:'var(--mute)'};border-color:${k?k.c:'var(--mute)'}"></i>`}).join('')}</span>`;
+  const dots=xs=>`<span class="dots">${xs.slice(0,6).map(x=>{const k=kidOf(x.kids[0]);return `<i class="${x.t==='read'?'r':x.t==='diary'?'d':x.t==='music'?'mu':''}" style="background:${k?k.c:'var(--mute)'};border-color:${k?k.c:'var(--mute)'}"></i>`}).join('')}</span>`;
   let cells='日一二三四五六'.split('').map(d=>`<div class="wd">${d}</div>`).join('');
   for(let i=0;i<first;i++)cells+='<button disabled aria-hidden="true"></button>';
   for(let d=1;d<=n;d++)cells+=`<button data-day="${d}" class="${isT(d)?'today':''}" aria-pressed="${c.sel===d}" aria-label="${c.m}月${d}日${days[d]?'，'+days[d].length+'条':''}">${d}${days[d]?dots(days[d]):''}</button>`;
@@ -564,7 +608,7 @@ ${kidChips}
 <div class="chips" aria-label="年份">${years.map(y=>`<button data-cy="${y}" aria-pressed="${y===c.y}">${y} 年</button>`).join('')}</div>
 <div class="mgrid" aria-label="月份">${Array.from({length:12},(_,i)=>{const k=c.y*100+i+1;return `<button data-ym="${k}" aria-pressed="${i+1===c.m}" class="${cnt[k]?'':'empty'}">${i+1} 月${cnt[k]?`<small>${cnt[k]}</small>`:''}</button>`}).join('')}</div>
 <div class="grid">${cells}</div>
-<div class="legend">${S.kids.map(k=>`<span style="--c:${k.c}">${esc(k.n)}</span>`).join('')}<span>空心圆 = 朗读 · 方块 = 日记</span></div>
+<div class="legend">${S.kids.map(k=>`<span style="--c:${k.c}">${esc(k.n)}</span>`).join('')}<span>空心圆 = 朗读 · 方块 = 日记 · 菱形 = 音乐</span></div>
 ${tools}
 <h3 class="sec">${c.sel?c.m+' 月 '+c.sel+' 日':'本月全部'} · ${shown.length} 条</h3><div class="clist">${shown.slice().reverse().map(ciHTML).join('')||'<p class="small">这一天没有记录。</p>'}</div>
 ${!c.sel&&monthOnly.length?'<p class="small">「'+monthOnly.length+' 条只写了月份，没有具体日期，已列在上面。」</p>':''}
@@ -668,10 +712,10 @@ function render(){
   const ae=document.activeElement;if(ae&&app.contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName)){dirty=true;return}
   dirty=false;const r=route();
   const oldAu=document.getElementById('au');
-  app.innerHTML=r==='cal'?vCal():r.startsWith('d-')?vDiary(r.slice(2)):r.startsWith('log-')?vLog(r.slice(4)):r==='works'?vWorks():r==='mistakes'?vMistakes():r==='settings'?vSettings():r==='add'?vAdd():r.startsWith('a-')?vArticle(r.slice(2)):r.startsWith('w-')?vWork(r.slice(2)):vHome();
+  app.innerHTML=r.startsWith('m-')?vMusic(r.slice(2)):r==='cal'?vCal():r.startsWith('d-')?vDiary(r.slice(2)):r.startsWith('log-')?vLog(r.slice(4)):r==='works'?vWorks():r==='mistakes'?vMistakes():r==='settings'?vSettings():r==='add'?vAdd():r.startsWith('a-')?vArticle(r.slice(2)):r.startsWith('w-')?vWork(r.slice(2)):vHome();
   if(oldAu){const na=document.getElementById('au');if(na&&na.dataset.local===oldAu.dataset.local&&oldAu.dataset.ok)na.replaceWith(oldAu)}
-  const tab=r.startsWith('d-')?'cal':r.startsWith('w-')?'works':r.startsWith('a-')||r.startsWith('log-')||r==='add'?'home':r;
-  $('#backBtn').hidden=!(r.startsWith('d-')||r.startsWith('a-')||r.startsWith('w-')||r.startsWith('log-')||r==='add');
+  const tab=r.startsWith('m-')?'works':r.startsWith('d-')?'cal':r.startsWith('w-')?'works':r.startsWith('a-')||r.startsWith('log-')||r==='add'?'home':r;
+  $('#backBtn').hidden=!(r.startsWith('m-')||r.startsWith('d-')||r.startsWith('a-')||r.startsWith('w-')||r.startsWith('log-')||r==='add');
   document.querySelectorAll('#tabs a').forEach(x=>x.dataset.t===tab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   $('#roleSeg').innerHTML=[...S.kids.map(k=>[k.id,k.n]),['parent','家长']].map(([id,n])=>`<button data-role="${esc(id)}" aria-pressed="${role===id}">${esc(n)}</button>`).join('');
   hydrate();hydrateImgs();
@@ -681,7 +725,7 @@ async function hydrate(){for(const au of app.querySelectorAll('audio[data-local]
 async function showUsage(){try{const e=await navigator.storage?.estimate?.();if(e&&$('#usage'))$('#usage').textContent+=` 目前已用 ${mb(e.usage||0)}。`}catch(e){}}
 let lastRoute=route();
 let depth=0,backing=false;
-function parentRoute(r){if(r.startsWith('d-'))return 'cal';if(r.startsWith('w-')){const w=getWork(r.slice(2));return w?'a-'+w.aid:'works'}if(r.startsWith('log-'))return 'a-'+r.slice(4);return 'home'}
+function parentRoute(r){if(r.startsWith('m-'))return 'works';if(r.startsWith('d-'))return 'cal';if(r.startsWith('w-')){const w=getWork(r.slice(2));return w?'a-'+w.aid:'works'}if(r.startsWith('log-'))return 'a-'+r.slice(4);return 'home'}
 $('#backBtn').addEventListener('click',()=>{if(ui.proof){ui.proof=null;render();return}if(depth>0){backing=true;history.back()}else location.hash=parentRoute(route())});
 addEventListener('hashchange',()=>{if(backing){backing=false;depth=Math.max(0,depth-1)}else depth++;ui.proof=null;dirty=false;document.activeElement?.blur?.();render();if(route()!==lastRoute)scrollTo(0,0);lastRoute=route()});
 app.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
@@ -721,19 +765,19 @@ $('#sheet').addEventListener('click',e=>{
 let lameP=null;
 function loadLame(){return lameP??=new Promise((r,j)=>{if(window.lamejs)return r();const s=document.createElement('script');s.src='lame.min.js';s.onload=()=>r();s.onerror=()=>{lameP=null;j(new Error('lame'))};document.head.appendChild(s)})}
 const pause0=()=>new Promise(r=>setTimeout(r,0));
-async function processAudio(blob,onp){
+async function processAudio(blob,onp,music){
   const buf=await blob.arrayBuffer();
   const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
   let dec;try{dec=await new Promise((r,j)=>{const p=ac.decodeAudioData(buf,r,j);p?.then?.(r,j)})}finally{try{ac.close()}catch(e){}}
   onp(.05,'正在整理声音…');
-  const sr=24000,len=Math.max(1,Math.ceil(dec.duration*sr));
+  const sr=music?44100:24000,len=Math.max(1,Math.ceil(dec.duration*sr));
   const off=new OfflineAudioContext(1,len,sr);const src=off.createBufferSource();src.buffer=dec;
   const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=80;src.connect(hp);hp.connect(off.destination);src.start();
   const out=await off.startRendering();const x=out.getChannelData(0);
   onp(.15,'正在调整音量…');await pause0();
-  const gain=normalize(x,sr);
+  const gain=music?peakNorm(x):normalize(x,sr);
   let mp3=null;
-  try{await loadLame();mp3=await toMp3(x,sr,f=>onp(.2+f*.8,'正在压缩… '+Math.round(f*100)+'%'))}catch(e){}
+  try{await loadLame();mp3=await toMp3(x,sr,music?96:48,f=>onp(.2+f*.8,'正在压缩… '+Math.round(f*100)+'%'))}catch(e){}
   return {blob:mp3,orig:blob,dur:dec.duration,gain};
 }
 function normalize(x,sr){
@@ -745,8 +789,9 @@ function normalize(x,sr){
   for(let i=0;i<x.length;i++){let v=x[i]*k,a=Math.abs(v);if(a>th){a=th+(c-th)*Math.tanh((a-th)/(c-th));v=v<0?-a:a}x[i]=v}
   return g;
 }
-async function toMp3(x,sr,onp){
-  const enc=new lamejs.Mp3Encoder(1,sr,48),out=[],step=1152*16,buf=new Int16Array(step);let c=0;
+function peakNorm(x){let p=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>p)p=a}if(p<1e-4)return 0;const k=Math.min(10**(24/20),.89/p);for(let i=0;i<x.length;i++)x[i]*=k;return 20*Math.log10(k)}
+async function toMp3(x,sr,kbps,onp){
+  const enc=new lamejs.Mp3Encoder(1,sr,kbps),out=[],step=1152*16,buf=new Int16Array(step);let c=0;
   for(let i=0;i<x.length;i+=step){const n=Math.min(step,x.length-i),a=n===step?buf:new Int16Array(n);
     for(let j=0;j<n;j++){const v=x[i+j];a[j]=v<=-1?-32768:v>=1?32767:v*32767|0}
     const b=enc.encodeBuffer(a);if(b.length)out.push(new Uint8Array(b));
@@ -766,6 +811,14 @@ function openReader(aid,seg,wid){
   $('#rtext').style.fontSize=fs+'px';$('#rtext').scrollTop=0;
   $('#reader').hidden=false;document.body.style.overflow='hidden';drawBar();
 }
+function openMusic(mid){
+  const m=mid?S.music[mid]:null;R.ctx={music:true};R.state='idle';R.res=null;
+  $('#rTitle').textContent='录一首';
+  $('#rtext').innerHTML=`<div class="form" style="font-family:inherit;font-size:16px;line-height:1.6"><label for="mTitle">曲目</label><input id="mTitle" placeholder="例如：小星星变奏曲" value="${esc(m?.title||'')}">
+<label for="mNote">乐器或说明（可不填）</label><input id="mNote" placeholder="例如：钢琴 · 第一次完整弹下来">
+<p class="small">把手机放在离乐器一两米的地方。音乐模式会关掉降噪和自动音量，保留原来的音色和强弱。可以先试录几秒听听效果。</p></div>`;
+  $('#rtext').style.fontSize='';$('#rtext').scrollTop=0;$('#reader').hidden=false;document.body.style.overflow='hidden';drawBar();
+}
 function closeReader(){if(R.state==='rec'||R.state==='paused'||R.state==='proc')return;$('#reader').hidden=true;document.body.style.overflow='';if(R.url){URL.revokeObjectURL(R.url);R.url=null}R.res=null}
 function elapsed(){return R.acc+(R.state==='rec'?(performance.now()-R.t0)/1000:0)}
 function drawBar(msg){
@@ -773,14 +826,14 @@ function drawBar(msg){
   if(s==='idle')b.innerHTML=`<div class="recrow"><button class="recbtn" id="recGo">开始</button><div><div class="clock">0:00</div><div class="small">把手机放稳，离嘴巴一拳左右。录音时屏幕会保持常亮。</div></div></div>`;
   else if(s==='rec'||s==='paused')b.innerHTML=`<div class="meter"><i id="lvl"></i></div><div class="recrow"><button class="recbtn ${s==='rec'?'on':''}" id="recStop">完成</button><div style="flex:1"><div class="clock" id="clk">${mmss(elapsed())}</div><div class="small" id="recHint">${s==='rec'?'正在录音…':'已暂停'}</div></div><button class="btn ghost" id="recPause">${s==='rec'?'暂停':'继续'}</button></div>`;
   else if(s==='proc')b.innerHTML=`<div class="small" id="pMsg">${esc(msg||'正在处理…')}</div><div class="prog"><i id="pBar"></i></div><div class="small">处理时请不要离开这个页面。</div>`;
-  else if(s==='done'){const r=R.res;const w=R.ctx.wid?getWork(R.ctx.wid):null;const n=(w?.versions.at(-1)?.n||0)+1;
+  else if(s==='done'){const r=R.res;const w=R.ctx.wid?getWork(R.ctx.wid):null;const n=(w?.versions.at(-1)?.n||0)+1,lab=R.ctx.music?'保存这首':'保存为第 '+n+' 版';
     b.innerHTML=`<audio controls src="${R.url}"></audio><div class="small">时长 ${mmss(r.dur)} · ${mb((r.blob||r.orig).size)}${r.blob?' · 音量已调整 '+(r.gain>0?'+':'')+r.gain.toFixed(0)+' dB':' · 压缩组件未载入，保存原始录音'}</div>
-<div class="acts" style="margin:0"><button class="btn zhu" id="recSave">保存为第 ${n} 版</button><button class="btn ghost" id="recAgain">重录</button><button class="btn ghost" id="recDrop">放弃</button></div>`}
+<div class="acts" style="margin:0"><button class="btn zhu" id="recSave">${lab}</button><button class="btn ghost" id="recAgain">重录</button><button class="btn ghost" id="recDrop">放弃</button></div>`}
   $('#rClose').disabled=s==='rec'||s==='paused'||s==='proc';
 }
 async function recStart(){
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('这个浏览器不支持录音，请用 Safari 或 Chrome 打开');return}
-  try{R.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
+  try{R.stream=await navigator.mediaDevices.getUserMedia({audio:R.ctx?.music?{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
   catch(e){sheet(`<h3>无法使用麦克风</h3><p>请允许这个网页使用麦克风：iPhone 在「设置 → Safari → 麦克风」，安卓在浏览器地址栏左侧的锁形图标里。微信内置浏览器可能不支持录音，请点右上角用浏览器打开。</p><button class="btn" data-close>知道了</button>`);return}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported?.(t));
   R.rec=new MediaRecorder(R.stream,mt?{mimeType:mt,audioBitsPerSecond:96000}:undefined);R.chunks=[];
@@ -802,12 +855,17 @@ async function recStop(){
 }
 async function runProcess(blob){
   R.state='proc';drawBar('正在处理…');
-  try{R.res=await processAudio(blob,(f,m)=>{const b=$('#pBar'),t=$('#pMsg');if(b)b.style.width=Math.round(f*100)+'%';if(t)t.textContent=m})}
+  try{R.res=await processAudio(blob,(f,m)=>{const b=$('#pBar'),t=$('#pMsg');if(b)b.style.width=Math.round(f*100)+'%';if(t)t.textContent=m},!!R.ctx?.music)}
   catch(e){R.state='idle';drawBar();sheet(`<h3>无法读取这段录音</h3><p>文件格式可能不被这个浏览器支持。可以换 MP3 或 M4A 格式再试。</p><button class="btn" data-close>知道了</button>`);return}
   R.url=URL.createObjectURL(R.res.blob||R.res.orig);R.state='done';drawBar();
 }
 async function recSave(){
   const r=R.res,c=R.ctx,f=r.blob||r.orig,k='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(c.music){const title=$('#mTitle').value.trim();if(!title){toast('请填写曲目');$('#rtext').scrollTop=0;$('#mTitle').focus();return}
+    try{await blobPut(k,f)}catch(e){toast('保存失败：手机存储空间可能不足');return}
+    const id='m'+Date.now().toString(36);
+    S.music[id]={id,kid:role==='parent'?null:role,by:byName(),title,note:$('#mNote').value.trim(),at:today(),ts:Date.now(),audio:{local:k,dur:Math.round(r.dur),size:f.size},likes:[],comments:[]};
+    R.state='idle';closeReader();save();location.hash='m-'+id;render();toast('已保存');return}
   try{await blobPut(k,f)}catch(e){toast('保存失败：手机存储空间可能不足');return}
   let w=c.wid?getWork(c.wid):null;
   if(!w){w={id:'w'+Date.now().toString(36),aid:c.aid,seg:c.seg,kid:role==='parent'?null:role,by:byName(),status:'submitted',featured:false,versions:[],reviews:{},ct:Date.now()};S.works[w.id]=w}
@@ -824,7 +882,7 @@ $('#rClose').addEventListener('click',closeReader);
 $('#fsUp').addEventListener('click',()=>{fs=Math.min(34,fs+2);ls('ld-fs',fs);$('#rtext').style.fontSize=fs+'px'});
 $('#fsDown').addEventListener('click',()=>{fs=Math.max(15,fs-2);ls('ld-fs',fs);$('#rtext').style.fontSize=fs+'px'});
 let impCtx=null;
-$('#file').addEventListener('change',()=>{const f=$('#file').files[0];$('#file').value='';if(!f||!impCtx)return;const c=impCtx;impCtx=null;openReader(c.aid,c.seg,c.wid);runProcess(f)});
+$('#file').addEventListener('change',()=>{const f=$('#file').files[0];$('#file').value='';if(!f||!impCtx)return;const c=impCtx;impCtx=null;if(c.music)openMusic();else openReader(c.aid,c.seg,c.wid);runProcess(f)});
 
 /* ---------- word list ---------- */
 const PYBASE={'雅鲁藏布':'yǎ lǔ zàng bù'};
@@ -888,7 +946,7 @@ async function api(method,path,body,ct,cfg=C){
 function docsOf(){const d={};
   for(const [k,v] of Object.entries(S.works))d['works/'+k]=v;for(const [k,v] of Object.entries(S.prog))d['prog/'+k]=v;
   for(const [k,v] of Object.entries(S.edits||{}))d['edits/'+k]=v;for(const w of S.words)d['words/'+w.id]=w;for(const a of S.arts)d['arts/'+a.id]=a;
-  d['meta/conq']={keys:S.conq};d['meta/pyfix']=S.pyfix||{};d['meta/kids']={kids:S.kids};for(const [k,v] of Object.entries(S.recs||{}))d['rec/'+k]=v;
+  d['meta/conq']={keys:S.conq};d['meta/pyfix']=S.pyfix||{};d['meta/kids']={kids:S.kids};for(const [k,v] of Object.entries(S.recs||{}))d['rec/'+k]=v;for(const [k,v] of Object.entries(S.music||{}))d['music/'+k]=v;
   const o={};for(const k in d)o[k]=JSON.stringify(d[k]);return o}
 function applyDoc(col,id,v){
   const arr=(list,o)=>{const i=list.findIndex(x=>x.id===id);if(o==null){if(i>=0)list.splice(i,1)}else if(i>=0)list[i]=o;else list.push(o)};
@@ -898,6 +956,7 @@ function applyDoc(col,id,v){
   else if(col==='words')arr(S.words,v);else if(col==='arts')arr(S.arts,v);
   else if(col==='meta'&&v){if(id==='conq')S.conq=v.keys||[];else if(id==='pyfix')S.pyfix=v;else if(id==='kids'&&v.kids?.length)S.kids=v.kids}
   else if(col==='rec'){if(v==null)delete S.recs[id];else S.recs[id]=v}
+  else if(col==='music'){if(v==null)delete S.music[id];else S.music[id]=v}
 }
 let syncing=false,syncAgain=false,syncT=0,syncMsg='';
 function syncSoon(){if(cloudOn()){clearTimeout(syncT);syncT=setTimeout(sync,1500)}}
@@ -908,6 +967,8 @@ async function sync(){
     let up=0;
     for(const w of Object.values(S.works))for(const v of w.versions)if(v.local&&!v.remote){const b=await blobGet(v.local).catch(()=>null);if(!b)continue;
       setSync('正在上传录音…');await api('PUT','/api/audio/'+encodeURIComponent(v.local),b,b.type||'audio/mpeg');v.remote=1;up++}
+    for(const m of Object.values(S.music||{}))if(m.audio?.local&&!m.audio.remote){const b=await blobGet(m.audio.local).catch(()=>null);if(!b)continue;
+      setSync('正在上传音乐…');await api('PUT','/api/audio/'+encodeURIComponent(m.audio.local),b,b.type||'audio/mpeg');m.audio.remote=1;up++}
     for(const r of Object.values(S.recs||{}))for(const x of r.imgs||[])if(!x.remote){const b=await blobGet(x.k).catch(()=>null);if(!b)continue;
       setSync('正在上传日记照片…');await api('PUT','/api/img/'+encodeURIComponent(x.k),b,b.type||'image/jpeg');x.remote=1;up++}
     if(up)kvPut('state',JSON.parse(JSON.stringify(S))).catch(()=>{});
@@ -933,7 +994,7 @@ addEventListener('online',()=>sync());
 /* ---------- backup ---------- */
 const toB64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>j(f.error);f.readAsDataURL(b)});
 async function exportAll(){
-  toast('正在打包备份…');const keys=new Set();for(const w of Object.values(S.works))for(const v of w.versions)if(v.local)keys.add(v.local);
+  toast('正在打包备份…');const keys=new Set();for(const w of Object.values(S.works))for(const v of w.versions)if(v.local)keys.add(v.local);for(const m of Object.values(S.music||{}))if(m.audio?.local)keys.add(m.audio.local);
   const blobs=[];for(const k of keys){const b=await blobGet(k);if(b)blobs.push({k,type:b.type,d:await toB64(b)})}
   const data=new Blob([JSON.stringify({format:'langdu-backup',v:1,at:new Date().toISOString(),state:S,blobs})],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='langdu-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
@@ -943,8 +1004,8 @@ $('#bkfile').addEventListener('change',async()=>{const f=$('#bkfile').files[0];$
   try{const j=JSON.parse(await f.text());if(j.format!=='langdu-backup')throw 0;
     for(const b of j.blobs||[])await blobPut(b.k,new Blob([unb64(b.d)],{type:b.type||'audio/mpeg'}));
     const s=j.state||{};Object.assign(S.works,s.works||{});Object.assign(S.prog,s.prog||{});S.conq=[...new Set([...S.conq,...(s.conq||[])])];
-    for(const a of s.arts||[])if(!S.arts.some(x=>x.id===a.id))S.arts.push(a);for(const w of s.words||[])if(!S.words.some(x=>x.w===w.w))S.words.push(w);Object.assign(S.pyfix,s.pyfix||{});Object.assign(S.edits,s.edits||{});if(cloudOn())Object.assign(S.recs,s.recs||{});rebuild();commit();toast('已导入 '+Object.keys(s.works||{}).length+' 件作品')}
-  catch(e){toast('这不是朗读美文的备份文件')}});
+    for(const a of s.arts||[])if(!S.arts.some(x=>x.id===a.id))S.arts.push(a);for(const w of s.words||[])if(!S.words.some(x=>x.w===w.w))S.words.push(w);Object.assign(S.pyfix,s.pyfix||{});Object.assign(S.edits,s.edits||{});Object.assign(S.music,s.music||{});if(cloudOn())Object.assign(S.recs,s.recs||{});rebuild();commit();toast('已导入 '+Object.keys(s.works||{}).length+' 件作品')}
+  catch(e){toast('这不是中翰世第的备份文件')}});
 
 /* ---------- clicks ---------- */
 app.addEventListener('click',e=>{
@@ -979,6 +1040,16 @@ app.addEventListener('click',e=>{
   else if(b.dataset.ym){const k=+b.dataset.ym;ui.cal.y=Math.floor(k/100);ui.cal.m=k%100;ui.cal.sel=0;render()}
   else if(b.dataset.day){const d=+b.dataset.day;ui.cal.sel=ui.cal.sel===d?0:d;render()}
   else if(b.id==='calPrev'||b.id==='calNext'){const c=ui.cal,d=new Date(c.y,c.m-1+(b.id==='calNext'?1:-1),1);c.y=d.getFullYear();c.m=d.getMonth()+1;c.sel=0;render()}
+  else if(b.dataset.wtab){ui.wtab=b.dataset.wtab;ls('ld-wtab',ui.wtab);render()}
+  else if(b.id==='musRec')openMusic();
+  else if(b.id==='musImp'){impCtx={music:true};$('#file').click()}
+  else if(b.id==='muLike'){const m=S.music[route().slice(2)];(m.likes??=[]).push({by:byName(),at:today()});commit();toast('♥ 已点赞')}
+  else if(b.dataset.praise){const t=$('#muCmt');const v=t.value.trim();t.value=v?(/[，。！？,.!?、]$/.test(v)?v:v+'，')+b.dataset.praise:b.dataset.praise;b.style.background='var(--card)'}
+  else if(b.id==='muSend'){const m=S.music[route().slice(2)],v=$('#muCmt').value.trim();if(!v){toast('先选一句鼓励语或写几句');return}(m.comments??=[]).push({by:byName(),at:today(),text:v});$('#muCmt').value='';$('#muCmt').blur();commit();toast('评论已发表')}
+  else if(b.dataset.mcdel!==undefined){const m=S.music[route().slice(2)];m.comments.splice(+b.dataset.mcdel,1);commit()}
+  else if(b.id==='muEdit'){const m=S.music[route().slice(2)];sheet(`<h3>改曲目</h3><label for="meT">曲目</label><input id="meT" value="${esc(m.title)}"><label for="meN">乐器或说明</label><input id="meN" value="${esc(m.note||'')}"><div class="acts"><button class="btn zhu" id="meSave">保存</button><button class="btn ghost" data-close>取消</button></div>`);
+    $('#meSave').onclick=()=>{const t=$('#meT').value.trim();if(!t){toast('曲目不能为空');return}m.title=t;m.note=$('#meN').value.trim();closeSheet();commit()}}
+  else if(b.id==='muDel'){const id=route().slice(2),m=S.music[id];confirmSheet('删除「'+m.title+'」？','录音、点赞和评论都会删除，不能恢复。','删除',()=>{blobDel(m.audio.local).catch(()=>{});if(m.audio.remote&&cloudOn())api('DELETE','/api/audio/'+encodeURIComponent(m.audio.local)).catch(()=>{});delete S.music[id];location.hash='works';commit()})}
   else if(b.id==='recAdd')openRec(null);
   else if(b.id==='diaryAdd')openDiary(null);
   else if(b.id==='dEditBtn')openDiary(route().slice(2));
@@ -992,6 +1063,8 @@ app.addEventListener('click',e=>{
 });
 app.addEventListener('change',e=>{
   if(e.target.id==='rdSel'&&role==='parent'){const w=getWork(route().slice(2)),v=e.target.value;w.kid=v==='parent'?null:v;w.by=v==='parent'?'家长':kidOf(v).n;commit();toast('朗读者已改为'+w.by);return}
+  if(e.target.id==='praiseSel'){const p=e.target.value;e.target.value='';if(!p)return;const t=$('#muCmt'),v=t.value.trim();t.value=v?(/[，。！？,.!?、…]$/.test(v)?v:/[~^_]$/.test(v)?v+' ':v+'，')+p:p;return}
+  if(e.target.id==='muSel'&&role==='parent'){const m=S.music[route().slice(2)],v=e.target.value;m.kid=v==='parent'?null:v;m.by=v==='parent'?'家长':kidOf(v).n;commit();toast('演奏者已改为'+m.by);return}
   if(e.target.id==='dkSel'&&role==='parent'){const r=S.recs[route().slice(2)],v=e.target.value;r.kids=[v];commit();toast('已改为'+kidOf(v).n+'的日记');return}
   if(e.target.id==='fontSel'){const k=e.target.value;ls('ld-font',k);window.ldFont?.(k);toast('已换成'+(window.LD_FONTS?.[k]?.n||''))}});
 app.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
